@@ -8,15 +8,15 @@
         {
             "name": "PlatformIO",
             "includePath": [
-                "C:/Users/nicco/OneDrive/Documents/GitHub/Projet-P6/LogiqueSlave/include",
-                "C:/Users/nicco/OneDrive/Documents/GitHub/Projet-P6/LogiqueSlave/src",
-                "C:/Users/nicco/OneDrive/Documents/GitHub/Projet-P6/LogiqueSlave/.pio/libdeps/megaatmega2560/LibRobus/src",
+                "C:/Users/nicco/OneDrive/Documents/PlatformIO/Projects/Audit 2/include",
+                "C:/Users/nicco/OneDrive/Documents/PlatformIO/Projects/Audit 2/src",
+                "C:/Users/nicco/OneDrive/Documents/PlatformIO/Projects/Audit 2/.pio/libdeps/megaatmega2560/LibRobus/src",
                 "C:/Users/nicco/.platformio/packages/framework-arduino-avr/libraries/SPI/src",
                 "C:/Users/nicco/.platformio/packages/framework-arduino-avr/libraries/SoftwareSerial/src",
                 "C:/Users/nicco/.platformio/packages/framework-arduino-avr/libraries/Wire/src",
                 "C:/Users/nicco/.platformio/packages/framework-arduino-avr/cores/arduino",
                 "C:/Users/nicco/.platformio/packages/framework-arduino-avr/variants/mega",
-                "C:/Users/nicco/OneDrive/Documents/GitHub/Projet-P6/LogiqueSlave/lib/Grove_I2C_Color_Sensor_TCS3472-master",
+                "C:/Users/nicco/OneDrive/Documents/PlatformIO/Projects/Audit 2/lib/Grove_I2C_Color_Sensor_TCS3472-master",
                 "C:/Users/nicco/.platformio/packages/framework-arduino-avr/libraries/EEPROM/src",
                 "C:/Users/nicco/.platformio/packages/framework-arduino-avr/libraries/HID/src",
                 ""
@@ -24,15 +24,15 @@
             "browse": {
                 "limitSymbolsToIncludedHeaders": true,
                 "path": [
-                    "C:/Users/nicco/OneDrive/Documents/GitHub/Projet-P6/LogiqueSlave/include",
-                    "C:/Users/nicco/OneDrive/Documents/GitHub/Projet-P6/LogiqueSlave/src",
-                    "C:/Users/nicco/OneDrive/Documents/GitHub/Projet-P6/LogiqueSlave/.pio/libdeps/megaatmega2560/LibRobus/src",
+                    "C:/Users/nicco/OneDrive/Documents/PlatformIO/Projects/Audit 2/include",
+                    "C:/Users/nicco/OneDrive/Documents/PlatformIO/Projects/Audit 2/src",
+                    "C:/Users/nicco/OneDrive/Documents/PlatformIO/Projects/Audit 2/.pio/libdeps/megaatmega2560/LibRobus/src",
                     "C:/Users/nicco/.platformio/packages/framework-arduino-avr/libraries/SPI/src",
                     "C:/Users/nicco/.platformio/packages/framework-arduino-avr/libraries/SoftwareSerial/src",
                     "C:/Users/nicco/.platformio/packages/framework-arduino-avr/libraries/Wire/src",
                     "C:/Users/nicco/.platformio/packages/framework-arduino-avr/cores/arduino",
                     "C:/Users/nicco/.platformio/packages/framework-arduino-avr/variants/mega",
-                    "C:/Users/nicco/OneDrive/Documents/GitHub/Projet-P6/LogiqueSlave/lib/Grove_I2C_Color_Sensor_TCS3472-master",
+                    "C:/Users/nicco/OneDrive/Documents/PlatformIO/Projects/Audit 2/lib/Grove_I2C_Color_Sensor_TCS3472-master",
                     "C:/Users/nicco/.platformio/packages/framework-arduino-avr/libraries/EEPROM/src",
                     "C:/Users/nicco/.platformio/packages/framework-arduino-avr/libraries/HID/src",
                     ""
