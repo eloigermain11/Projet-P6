@@ -34,7 +34,7 @@
 
   header {
     width: 100%;
-    max-width: 780px;
+    max-width: 820px;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -56,7 +56,6 @@
     color: var(--muted);
   }
 
-  /* Badge de difficulté */
   .difficulty-badge {
     padding: 4px 12px;
     border-radius: 999px;
@@ -151,7 +150,7 @@
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 14px;
-    padding: 6px 24px;
+    padding: 6px 20px;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -176,11 +175,18 @@
     background: #f0fdf4;
   }
 
+  .left-zone {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 130px;
+  }
+
   .attempt-num {
     font-size: 1.05rem;
     font-weight: 700;
     color: var(--muted);
-    width: 44px;
+    width: 34px;
   }
 
   .upcoming .attempt-num {
@@ -189,7 +195,7 @@
 
   .pegs-container {
     display: flex;
-    gap: 36px;
+    gap: 32px;
     margin: 0 auto;
     align-items: center;
   }
@@ -242,6 +248,7 @@
     transform: scale(1.15);
   }
 
+  /* Résultats Facile & Moyen : Vert (2), Jaune (1), Gris (0) */
   .res-2 {
     background-color: #22c55e;
     border-color: #16a34a;
@@ -255,15 +262,71 @@
   }
 
   .res-0 {
+    background-color: #cbd5e1;
+    border-color: #94a3b8;
+  }
+
+  .upcoming .res-0 {
     background-color: transparent;
-    border-color: #cbd5e1;
+    border-color: #e2e8f0;
+  }
+
+  /* Résultat mauvais en mode Difficile : Rouge uniquement */
+  .res-bad {
+    background-color: #ef4444;
+    border-color: #dc2626;
+    box-shadow: 0 0 8px rgba(239, 68, 68, 0.45);
+  }
+
+  /* Groupes latéraux en mode Difficile : Bons à gauche, Mauvais à droite */
+  .side-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    min-height: 28px;
+  }
+
+  .upcoming .side-group {
+    background: transparent;
+    border-color: #f1f5f9;
+  }
+
+  .side-group .result-dot {
+    width: 13px;
+    height: 13px;
+  }
+
+  .side-count {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--muted);
+    min-width: 12px;
+    text-align: center;
+  }
+
+  .side-group.good .side-count {
+    color: #15803d;
+  }
+
+  .side-group.bad .side-count {
+    color: #dc2626;
+  }
+
+  .right-zone {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    min-width: 130px;
   }
 
   .draft-actions {
     display: flex;
     gap: 6px;
-    min-width: 118px;
-    justify-content: flex-end;
   }
 
   .draft-actions button {
@@ -271,11 +334,6 @@
     font-size: 0.78rem;
   }
 
-  .row-spacer {
-    width: 118px;
-  }
-
-  /* Palette des couleurs cliquables en bas */
   footer {
     width: 100%;
     max-width: 720px;
@@ -339,7 +397,6 @@
     border-radius: 50%;
   }
 
-  /* Overlay de fin minimaliste et grand format */
   #end-overlay {
     position: fixed;
     inset: 0;
@@ -428,6 +485,7 @@
     </div>
     <div class="controls">
       <button id="btn-ble" onclick="connecterBluetooth()">Connecter Robot (BLE)</button>
+      <button id="btn-usb" onclick="connecterUSB()">Connecter USB</button>
       <button onclick="simulerEssai()">+ Test</button>
       <button onclick="testerVictoire()">Test Victoire</button>
       <button onclick="testerDefaite()">Test Défaite</button>
@@ -439,13 +497,12 @@
 
   <footer></footer>
 
-  <div class="legend">
+  <div class="legend" id="legend">
     <span><i style="background:#22c55e; border:1px solid #16a34a"></i> Bien placée</span>
-    <span><i style="background:#eab308; border:1px solid #ca8a04"></i> Mal placée</span>
-    <span><i style="border:1.5px solid #94a3b8"></i> Absente</span>
+    <span id="legend-yellow"><i style="background:#eab308; border:1px solid #ca8a04"></i> Mal placée</span>
+    <span><i id="legend-absent-dot" style="background:#cbd5e1; border:1px solid #94a3b8"></i> Absente</span>
   </div>
 
-  <!-- Message de fin minimaliste -->
   <div id="end-overlay">
     <div class="end-card" id="end-card">
       <h2 id="end-title">Réussi!</h2>
@@ -459,13 +516,14 @@
   const DELAI_REINITIALISATION = 2000;
   const NIVEAUX_DIFFICULTE = ['Facile', 'Moyen', 'Difficile'];
 
+  // Correspondance directe avec l'enum C++ (0 à 5)
   const COULEURS = {
-    'V': { nom: 'Vert',  style: 'background:#22c55e; border-color:#16a34a' },
-    'B': { nom: 'Bleu',  style: 'background:#3b82f6; border-color:#2563eb' },
-    'R': { nom: 'Rouge', style: 'background:#ef4444; border-color:#dc2626' },
-    'J': { nom: 'Jaune', style: 'background:#facc15; border-color:#eab308' },
-    'W': { nom: 'Blanc', style: 'background:radial-gradient(circle at 35% 30%, #ffffff, #e2e8f0 80%); border-color:#94a3b8' },
-    'N': { nom: 'Noir',  style: 'background:radial-gradient(circle at 35% 30%, #374151, #111827 75%); border-color:#1f2937' }
+    '0': { nom: 'Bleu',  style: 'background:#3b82f6; border-color:#2563eb' },
+    '1': { nom: 'Vert',  style: 'background:#22c55e; border-color:#16a34a' },
+    '2': { nom: 'Rouge', style: 'background:#ef4444; border-color:#dc2626' },
+    '3': { nom: 'Jaune', style: 'background:#facc15; border-color:#eab308' },
+    '4': { nom: 'Blanc', style: 'background:radial-gradient(circle at 35% 30%, #ffffff, #e2e8f0 80%); border-color:#94a3b8' },
+    '5': { nom: 'Noir',  style: 'background:radial-gradient(circle at 35% 30%, #374151, #111827 75%); border-color:#1f2937' }
   };
 
   let essais = JSON.parse(localStorage.getItem('mastermind_essais') || '[]');
@@ -473,6 +531,7 @@
   let brouillonCouleurs = [];
   let brouillonResultats = [0, 0, 0, 0];
   let bufferBLE = "";
+  let bufferUSB = "";
   let resetTimer = null;
 
   const footer = document.querySelector('footer');
@@ -492,7 +551,10 @@
   renderBoard();
   verifierFinPartie();
 
-  // --- Gestion de la difficulté ---
+  function estDifficile() {
+    return difficulte === 'Difficile';
+  }
+
   function definirDifficulte(valeur) {
     const normalise = valeur.trim().toLowerCase();
     if (normalise.startsWith('f') || normalise === '1') {
@@ -506,6 +568,7 @@
     }
     localStorage.setItem('mastermind_difficulte', difficulte);
     renderDifficulte();
+    renderBoard();
   }
 
   function cyclerDifficulte() {
@@ -513,12 +576,25 @@
     difficulte = NIVEAUX_DIFFICULTE[(idx + 1) % NIVEAUX_DIFFICULTE.length];
     localStorage.setItem('mastermind_difficulte', difficulte);
     renderDifficulte();
+    renderBoard();
   }
 
   function renderDifficulte() {
     const badge = document.getElementById('difficulty-badge');
     badge.textContent = difficulte;
     badge.className = `difficulty-badge diff-${difficulte.toLowerCase()}`;
+
+    const legendYellow = document.getElementById('legend-yellow');
+    legendYellow.style.display = estDifficile() ? 'none' : 'flex';
+
+    const legendAbsentDot = document.getElementById('legend-absent-dot');
+    if (estDifficile()) {
+      legendAbsentDot.style.background = '#ef4444';
+      legendAbsentDot.style.borderColor = '#dc2626';
+    } else {
+      legendAbsentDot.style.background = '#cbd5e1';
+      legendAbsentDot.style.borderColor = '#94a3b8';
+    }
   }
 
   function partieTerminee() {
@@ -542,7 +618,18 @@
   }
 
   function cyclerFeedback(index) {
-    brouillonResultats[index] = (brouillonResultats[index] + 1) % 3;
+    if (estDifficile()) {
+      brouillonResultats[index] = brouillonResultats[index] === 2 ? 0 : 2;
+    } else {
+      brouillonResultats[index] = (brouillonResultats[index] + 1) % 3;
+    }
+    renderBoard();
+  }
+
+  function cyclerNbBonnesDifficile() {
+    const nbBonnesActuelles = brouillonResultats.filter(r => r === 2).length;
+    const prochain = (nbBonnesActuelles + 1) % 5;
+    brouillonResultats = Array.from({ length: 4 }, (_, i) => (i < prochain ? 2 : 0));
     renderBoard();
   }
 
@@ -568,9 +655,6 @@
     }
   });
 
-  // Accepte :
-  // - "DIFF,Facile" (ou Moyen / Difficile)
-  // - "ESSAI,1,V,B,R,J,2,1,0,2" (avec difficulte optionnelle en 11e champ : "ESSAI,1,V,B,R,J,2,1,0,2,Moyen")
   function traiterTrame(ligne) {
     const parts = ligne.trim().split(',');
 
@@ -611,7 +695,7 @@
   }
 
   function essaiVersCouleurs(essai) {
-    return essai.couleurs.map(c => c.trim().toUpperCase());
+    return essai.couleurs.map(c => c.trim());
   }
 
   function afficherFin(type, couleursGagnantes, nbEssais) {
@@ -657,9 +741,36 @@
     }, 250);
   }
 
+  // En mode Difficile : pastilles vertes à gauche et pastilles rouges à droite
+  function construireGroupesDifficile(nbBonnes, nbMauvaises, interactif = false) {
+    const clickAttr = interactif
+      ? `style="cursor:pointer" title="Cliquer pour ajuster le nombre de bonnes" onclick="cyclerNbBonnesDifficile()"`
+      : '';
+
+    const dotsBonnes = Array.from({ length: nbBonnes }, () => `<div class="result-dot res-2"></div>`).join('');
+    const dotsMauvaises = Array.from({ length: nbMauvaises }, () => `<div class="result-dot res-bad"></div>`).join('');
+
+    const gauche = `
+      <div class="side-group good" ${clickAttr} title="${nbBonnes} bonne(s)">
+        <span class="side-count">${nbBonnes}</span>
+        ${dotsBonnes}
+      </div>
+    `;
+
+    const droite = `
+      <div class="side-group bad" ${clickAttr} title="${nbMauvaises} pas bonne(s)">
+        ${dotsMauvaises}
+        <span class="side-count">${nbMauvaises}</span>
+      </div>
+    `;
+
+    return { gauche, droite };
+  }
+
   function renderBoard() {
     const board = document.getElementById('board');
     board.innerHTML = '';
+    const modeDifficile = estDifficile();
 
     for (let index = 0; index < MAX_ESSAIS; index++) {
       const row = document.createElement('div');
@@ -667,56 +778,75 @@
       const estBrouillon = (index === essais.length && brouillonCouleurs.length > 0 && !partieTerminee());
 
       if (essai) {
-        const estGagnant = essai.resultats.every(r => r === 2);
+        const nbBonnes = essai.resultats.filter(r => r === 2).length;
+        const nbMauvaises = 4 - nbBonnes;
+        const estGagnant = nbBonnes === 4;
         row.className = `attempt-row ${estGagnant ? 'winning-row' : ''}`;
+
         let slotsHTML = '';
         for (let i = 0; i < 4; i++) {
-          const codeCouleur = essai.couleurs[i]?.trim().toUpperCase() || 'V';
+          const codeCouleur = essai.couleurs[i]?.trim() || '0';
           const cStyle = COULEURS[codeCouleur]?.style || 'background:#64748b';
           const res = essai.resultats[i] ?? 0;
 
           slotsHTML += `
             <div class="peg-slot">
               <div class="color-circle" style="${cStyle}"></div>
-              <div class="result-dot res-${res}"></div>
+              ${modeDifficile ? '' : `<div class="result-dot res-${res}"></div>`}
             </div>
           `;
         }
 
+        const groupes = modeDifficile ? construireGroupesDifficile(nbBonnes, nbMauvaises, false) : { gauche: '', droite: '' };
+
         row.innerHTML = `
-          <div class="attempt-num">#${index + 1}</div>
+          <div class="left-zone">
+            <div class="attempt-num">#${index + 1}</div>
+            ${groupes.gauche}
+          </div>
           <div class="pegs-container">${slotsHTML}</div>
-          <div class="row-spacer"></div>
+          <div class="right-zone">${groupes.droite}</div>
         `;
       } else if (estBrouillon) {
         row.className = 'attempt-row draft';
+        const nbBonnes = brouillonResultats.filter(r => r === 2).length;
+        const nbMauvaises = 4 - nbBonnes;
+
         let slotsHTML = '';
         for (let i = 0; i < 4; i++) {
           const code = brouillonCouleurs[i];
-          const res = brouillonResultats[i];
+          const res = modeDifficile && brouillonResultats[i] === 1 ? 0 : brouillonResultats[i];
           if (code) {
             slotsHTML += `
               <div class="peg-slot">
                 <div class="color-circle" style="${COULEURS[code].style}" title="Cliquer pour retirer" onclick="retirerCouleurManuelle(${i})"></div>
-                <div class="result-dot res-${res}" title="Cliquer pour changer le résultat (Vide / Jaune / Vert)" onclick="cyclerFeedback(${i})"></div>
+                ${modeDifficile ? '' : `<div class="result-dot res-${res}" title="Cliquer pour changer le résultat" onclick="cyclerFeedback(${i})"></div>`}
               </div>
             `;
           } else {
             slotsHTML += `
               <div class="peg-slot">
                 <div class="color-circle empty-slot"></div>
-                <div class="result-dot res-0" style="opacity:0.4"></div>
+                ${modeDifficile ? '' : `<div class="result-dot res-0" style="opacity:0.4"></div>`}
               </div>
             `;
           }
         }
 
+        const groupesDraft = modeDifficile ? construireGroupesDifficile(nbBonnes, nbMauvaises, true) : { gauche: '', droite: '' };
+
         row.innerHTML = `
-          <div class="attempt-num">#${index + 1}</div>
+          <div class="left-zone">
+            <div class="attempt-num">#${index + 1}</div>
+            ${groupesDraft.gauche}
+          </div>
           <div class="pegs-container">${slotsHTML}</div>
-          <div class="draft-actions">
-            <button class="primary" onclick="validerBrouillon()" ${brouillonCouleurs.length < 4 ? 'disabled style="opacity:0.4;cursor:not-allowed"' : ''}>Valider</button>
-            <button onclick="annulerBrouillon()">Annuler</button>
+          <div class="right-zone">
+            ${groupesDraft.droite}
+            <div class="draft-actions">
+              <button class="primary" onclick="validerBrouillon()" ${brouillonCouleurs.length < 4 ? 'disabled style="opacity:0.4;cursor:not-allowed"' : ''}>Valider</button>
+              <button onclick="annulerBrouillon()">Annuler</button>
+            </div>
           </div>
         `;
       } else {
@@ -726,15 +856,17 @@
           slotsHTML += `
             <div class="peg-slot">
               <div class="color-circle empty-slot"></div>
-              <div class="result-dot res-0"></div>
+              ${modeDifficile ? '' : `<div class="result-dot res-0"></div>`}
             </div>
           `;
         }
 
         row.innerHTML = `
-          <div class="attempt-num">#${index + 1}</div>
+          <div class="left-zone">
+            <div class="attempt-num">#${index + 1}</div>
+          </div>
           <div class="pegs-container">${slotsHTML}</div>
-          <div class="row-spacer"></div>
+          <div class="right-zone"></div>
         `;
       }
 
@@ -782,12 +914,43 @@
     }
   }
 
+  async function connecterUSB() {
+    const btn = document.getElementById('btn-usb');
+    try {
+      const port = await navigator.serial.requestPort();
+      await port.open({ baudRate: 9600 });
+
+      btn.textContent = 'Connecté (USB)';
+      btn.classList.add('connected');
+
+      const decoder = new TextDecoderStream();
+      port.readable.pipeTo(decoder.writable);
+      const reader = decoder.readable.getReader();
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        if (value) {
+          bufferUSB += value;
+          if (bufferUSB.includes('\n')) {
+            const lignes = bufferUSB.split('\n');
+            bufferUSB = lignes.pop();
+            lignes.forEach(traiterTrame);
+          }
+        }
+      }
+    } catch (err) {
+      console.error(err);
+      alert("Connexion USB annulée ou port déjà utilisé (ferme le Moniteur Série Arduino).");
+    }
+  }
+
   function simulerEssai() {
     if (partieTerminee()) return;
     const codes = Object.keys(COULEURS);
     const c = Array.from({length: 4}, () => codes[Math.floor(Math.random() * codes.length)]);
-    let r = Array.from({length: 4}, () => Math.floor(Math.random() * 3));
-    if (r.every(val => val === 2)) r[0] = 1;
+    let r = Array.from({length: 4}, () => estDifficile() ? (Math.random() < 0.5 ? 2 : 0) : Math.floor(Math.random() * 3));
+    if (r.every(val => val === 2)) r[0] = estDifficile() ? 0 : 1;
     traiterTrame(`ESSAI,${essais.length + 1},${c.join(',')},${r.join(',')}`);
   }
 
@@ -803,7 +966,7 @@
     const codes = Object.keys(COULEURS);
     for (let i = 1; i <= MAX_ESSAIS; i++) {
       const c = Array.from({length: 4}, () => codes[Math.floor(Math.random() * codes.length)]);
-      const r = [1, 0, 1, 0];
+      const r = estDifficile() ? [2, 0, 2, 0] : [1, 0, 1, 0];
       traiterTrame(`ESSAI,${i},${c.join(',')},${r.join(',')}`);
     }
   }
