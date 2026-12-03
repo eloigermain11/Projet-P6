@@ -34,11 +34,10 @@
 
   header {
     width: 100%;
-    max-width: 820px;
+    max-width: 720px;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    flex-wrap: wrap;
     gap: 8px;
   }
 
@@ -91,41 +90,136 @@
     border-color: #fca5a5;
   }
 
-  .controls {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
+  /* Menu engrenage */
+  .settings-wrapper {
+    position: relative;
   }
 
-  button {
+  .gear-btn {
+    position: relative;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     background: var(--surface);
-    color: var(--text);
+    color: var(--muted);
     border: 1px solid var(--border);
-    padding: 7px 13px;
-    border-radius: 8px;
-    font-size: 0.82rem;
-    font-weight: 500;
+    border-radius: 10px;
     cursor: pointer;
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
     transition: all 0.15s ease;
   }
 
-  button:hover {
+  .gear-btn:hover {
+    color: var(--text);
     border-color: #94a3b8;
     background: #f8fafc;
   }
 
-  button.connected {
-    border-color: #16a34a;
+  .gear-btn svg {
+    width: 20px;
+    height: 20px;
+    transition: transform 0.25s ease;
+  }
+
+  .gear-btn.active svg {
+    transform: rotate(60deg);
+    color: var(--text);
+  }
+
+  .status-dot {
+    position: absolute;
+    top: -3px;
+    right: -3px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #22c55e;
+    border: 2px solid var(--bg);
+    display: none;
+  }
+
+  .gear-btn.has-connection .status-dot {
+    display: block;
+  }
+
+  .settings-menu {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    width: 230px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 6px;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.12);
+    display: none;
+    flex-direction: column;
+    gap: 2px;
+    z-index: 40;
+  }
+
+  .settings-menu.open {
+    display: flex;
+  }
+
+  .menu-section-label {
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #94a3b8;
+    padding: 6px 10px 2px;
+  }
+
+  .settings-menu button {
+    width: 100%;
+    text-align: left;
+    background: transparent;
+    color: var(--text);
+    border: none;
+    box-shadow: none;
+    padding: 8px 10px;
+    border-radius: 8px;
+    font-size: 0.83rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.12s ease;
+  }
+
+  .settings-menu button:hover {
+    background: #f1f5f9;
+  }
+
+  .settings-menu button.connected {
     color: #16a34a;
     background: #f0fdf4;
+    font-weight: 600;
+  }
+
+  .settings-menu button.danger {
+    color: #dc2626;
+  }
+
+  .settings-menu button.danger:hover {
+    background: #fef2f2;
+  }
+
+  .menu-divider {
+    height: 1px;
+    background: #e2e8f0;
+    margin: 4px 6px;
   }
 
   button.primary {
     background: #16a34a;
     color: #ffffff;
-    border-color: #16a34a;
+    border: 1px solid #16a34a;
     font-weight: 600;
+    border-radius: 8px;
+    cursor: pointer;
   }
 
   button.primary:hover {
@@ -329,7 +423,17 @@
     gap: 6px;
   }
 
-  .draft-actions button {
+  .draft-actions button:not(.primary) {
+    padding: 5px 10px;
+    font-size: 0.78rem;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    cursor: pointer;
+  }
+
+  .draft-actions button.primary {
     padding: 5px 10px;
     font-size: 0.78rem;
   }
@@ -483,13 +587,28 @@
       <h1>Mastermind</h1>
       <span id="difficulty-badge" class="difficulty-badge diff-facile" title="Cliquer pour changer la difficulté" onclick="cyclerDifficulte()">Facile</span>
     </div>
-    <div class="controls">
-      <button id="btn-ble" onclick="connecterBluetooth()">Connecter Robot (BLE)</button>
-      <button id="btn-usb" onclick="connecterUSB()">Connecter USB</button>
-      <button onclick="simulerEssai()">+ Test</button>
-      <button onclick="testerVictoire()">Test Victoire</button>
-      <button onclick="testerDefaite()">Test Défaite</button>
-      <button onclick="effacerPlateau()">Effacer</button>
+
+    <div class="settings-wrapper" id="settings-wrapper">
+      <button class="gear-btn" id="gear-btn" title="Options et connexions" onclick="toggleSettingsMenu(event)">
+        <span class="status-dot"></span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+      </button>
+
+      <div class="settings-menu" id="settings-menu">
+        <span class="menu-section-label">Connexion</span>
+        <button id="btn-ble" onclick="connecterBluetooth()">Connecter Robot (BLE)</button>
+        <button id="btn-usb" onclick="connecterUSB()">Connecter USB</button>
+        <div class="menu-divider"></div>
+        <span class="menu-section-label">Simulation & Plateau</span>
+        <button onclick="simulerEssai(); fermerSettingsMenu()">+ Essai test</button>
+        <button onclick="testerVictoire(); fermerSettingsMenu()">Test Victoire</button>
+        <button onclick="testerDefaite(); fermerSettingsMenu()">Test Défaite</button>
+        <div class="menu-divider"></div>
+        <button class="danger" onclick="effacerPlateau(); fermerSettingsMenu()">Effacer le plateau</button>
+      </div>
     </div>
   </header>
 
@@ -516,7 +635,7 @@
   const DELAI_REINITIALISATION = 2000;
   const NIVEAUX_DIFFICULTE = ['Facile', 'Moyen', 'Difficile'];
 
-  // Correspondance directe avec l'enum C++ (0 à 5)
+  // Correspondance directe avec l'enum C++ : 0 = Bleu, 1 = Vert, 2 = Rouge, 3 = Jaune, 4 = Blanc, 5 = Noir
   const COULEURS = {
     '0': { nom: 'Bleu',  style: 'background:#3b82f6; border-color:#2563eb' },
     '1': { nom: 'Vert',  style: 'background:#22c55e; border-color:#16a34a' },
@@ -533,6 +652,34 @@
   let bufferBLE = "";
   let bufferUSB = "";
   let resetTimer = null;
+  let bleConnecte = false;
+  let usbConnecte = false;
+
+  // Gestion du menu engrenage
+  function toggleSettingsMenu(event) {
+    event.stopPropagation();
+    const menu = document.getElementById('settings-menu');
+    const btn = document.getElementById('gear-btn');
+    const isOpen = menu.classList.toggle('open');
+    btn.classList.toggle('active', isOpen);
+  }
+
+  function fermerSettingsMenu() {
+    document.getElementById('settings-menu').classList.remove('open');
+    document.getElementById('gear-btn').classList.remove('active');
+  }
+
+  document.addEventListener('click', (e) => {
+    const wrapper = document.getElementById('settings-wrapper');
+    if (wrapper && !wrapper.contains(e.target)) {
+      fermerSettingsMenu();
+    }
+  });
+
+  function majIndicateurConnexion() {
+    const gearBtn = document.getElementById('gear-btn');
+    gearBtn.classList.toggle('has-connection', bleConnecte || usbConnecte);
+  }
 
   const footer = document.querySelector('footer');
   Object.entries(COULEURS).forEach(([code, info]) => {
@@ -647,7 +794,9 @@
   }
 
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && brouillonCouleurs.length === 4) {
+    if (e.key === 'Escape') {
+      fermerSettingsMenu();
+    } else if (e.key === 'Enter' && brouillonCouleurs.length === 4) {
       validerBrouillon();
     } else if (e.key === 'Backspace' && brouillonCouleurs.length > 0) {
       brouillonCouleurs.pop();
@@ -741,7 +890,6 @@
     }, 250);
   }
 
-  // En mode Difficile : pastilles vertes à gauche et pastilles rouges à droite
   function construireGroupesDifficile(nbBonnes, nbMauvaises, interactif = false) {
     const clickAttr = interactif
       ? `style="cursor:pointer" title="Cliquer pour ajuster le nombre de bonnes" onclick="cyclerNbBonnesDifficile()"`
@@ -900,10 +1048,15 @@
         }
       });
 
+      bleConnecte = true;
+      majIndicateurConnexion();
       btn.textContent = `Connecté (${device.name})`;
       btn.classList.add('connected');
+      fermerSettingsMenu();
 
       device.addEventListener('gattserverdisconnected', () => {
+        bleConnecte = false;
+        majIndicateurConnexion();
         btn.textContent = 'Déconnecté — Reconnecter';
         btn.classList.remove('connected');
       });
@@ -920,8 +1073,11 @@
       const port = await navigator.serial.requestPort();
       await port.open({ baudRate: 9600 });
 
+      usbConnecte = true;
+      majIndicateurConnexion();
       btn.textContent = 'Connecté (USB)';
       btn.classList.add('connected');
+      fermerSettingsMenu();
 
       const decoder = new TextDecoderStream();
       port.readable.pipeTo(decoder.writable);
