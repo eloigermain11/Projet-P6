@@ -7,27 +7,20 @@
 #define PCAADDR 0x70
 #define NB_CAPTEURS 4
 
-
 int del[3];
 const int PULSE_720DEG = 15900;
 // put function declarations here:
 
 int DanseVictoire();
 int DanseDefaite();
-// Broches des dels et ID timer dels
-const int PIN_DEL_ROUGES[]  = {2, 5, 8, 11};
-const int PIN_DEL_VERTES[]  = {3, 6, 9, 10};
-const int PIN_DEL_BLEUES[]  = {4, 7, 12, 13};
-const uint8_t TIMER_DEL  = 0;
-const unsigned long DUREE_DEL_MS = 8000;
 
-const int CONTRASTE = 11;
-const int RS = A1;
-const int ENABLE = A2;
-const int DIGITAL1 = 50;
-const int DIGITAL2 = 52;
-const int DIGITAL3 = 51;
-const int DIGITAL4 = 53;
+const int CONTRASTE = 10;
+const int RS = A6;
+const int ENABLE = A7;
+const int DIGITAL1 = 49;
+const int DIGITAL2 = 50;
+const int DIGITAL3 = 52;
+const int DIGITAL4 = 51;
 const int FLECHE = 0x7E;
 
 byte crochet[] = {
@@ -364,61 +357,6 @@ bool initialiserCapteurCouleur() {
   return tousPresents;
 }
 
-// FONCTIONS RELIÉS AUX LEDS ----------------------------------------------------------------
-// Callbacks pour éteindre les dels
-void couleurRGB(int del,int rouge, int vert, int bleu) {
-  analogWrite(PIN_DEL_ROUGES[del], rouge);
-  analogWrite(PIN_DEL_VERTES[del], vert);
-  analogWrite(PIN_DEL_BLEUES[del], bleu);
-}
-
-//fonction pour eteindre les dels apres 8s
-void callbackEteindreDEL() {
-  for (int i = 0; i < 4; i++) {
-    couleurRGB(i, 0, 0, 0);
-  }
-  
-  SOFT_TIMER_Disable(TIMER_DEL);
-}
-
-// Fonction pour allumer les dels pendant 8s
-void allumerDEL(int del, int rouge, int vert, int bleu) {
-  SOFT_TIMER_SetCallback(TIMER_DEL, callbackEteindreDEL);
-  SOFT_TIMER_SetDelay(TIMER_DEL, DUREE_DEL_MS);
-  SOFT_TIMER_SetRepetition(TIMER_DEL, 1);
-
-  couleurRGB(del, rouge, vert, bleu);
-
-  SOFT_TIMER_Enable(TIMER_DEL);
-}
-
-//fonctions pour faire clignoter les dels
-void flashVert() {
-  for (int i = 0; i < 4; i++) {
-    couleurRGB(i, 0, 255, 0);
-  }
-  delay(500);
-   
-  for (int i = 0; i < 4; i++) {
-  couleurRGB(i, 0, 0, 0);
-  }
-    delay(500);
-  
-}
-
-void flashRouge() {
-  for (int i = 0; i < 4; i++) {
-    couleurRGB(i, 255, 0, 0);
-  }
-  delay(500);
-  
-  for (int i = 0; i < 4; i++) {
-    couleurRGB(i, 0, 0, 0);
-  }
-  delay(500);
-  
-}
-
 void EcrireMenu(){
   lcd.home();
   lcd.print("DIFFICULTE ?");
@@ -519,12 +457,6 @@ void setup() {
 
   dernierCycle = millis();
 
-    for (int i = 0; i < 4; i++) {
-    pinMode(PIN_DEL_ROUGES[i], OUTPUT);
-    pinMode(PIN_DEL_VERTES[i], OUTPUT);
-    pinMode(PIN_DEL_BLEUES[i], OUTPUT);
-  couleurRGB(i,0, 0, 0);
-  }
 }
 
 void GenererCombinaison(int position)
@@ -578,8 +510,8 @@ void afficher_menu(){
   SelectionMenu(position);
   // Choix de la difficulté
   while (menu_actif == 1){
-  etat_X = analogRead(A5);
-  etat_bouton = analogRead(A7);
+  etat_X = analogRead(A8);
+  etat_bouton = analogRead(A9);
   if (etat_bouton < 50){ // Le bouton est appuyé
     Confirmation(position);
   }
@@ -657,13 +589,11 @@ if(position == 1)
   // mettre même chose que difficulté moyenne
   if(couleursStables[0] == combinaison[0])
   {
-    allumerDEL(0, 0, 255, 0);
     del[0] = 2;
   }
 
   else if(couleursStables[0] == combinaison[1] ||couleursStables[0] == combinaison[2] || couleursStables[0] == combinaison[3])
   {
-    allumerDEL(0, 255, 255, 0);
     del[0]= 1;
   }
   else if(couleursStables[0] == 6 || couleursStables[1] == 6 || couleursStables[2]== 6 || couleursStables[3] == 6)
@@ -679,90 +609,81 @@ if(position == 1)
   }
   else 
   {
-    allumerDEL(0, 255, 0, 0);
     del[0] = 0;
   }
 
   if(couleursStables[1] == combinaison[1])
   {
-    allumerDEL(1, 0, 255, 0);
     del[1] = 2;
   }
 
   else if(couleursStables[1] == combinaison[0] ||couleursStables[1] == combinaison[2] || couleursStables[1] == combinaison[3])
   {
-    allumerDEL(1, 255, 255, 0);
     del[1] = 1;
   }
   else 
   {
-    allumerDEL(1, 255, 0, 0);
     del[1] = 0;
   }
 
   if(couleursStables[2] == combinaison[2])
   {
-    allumerDEL(2, 0, 255, 0);
     del[2] = 2;
   }
 
   else if(couleursStables[2] == combinaison[1] ||couleursStables[2] == combinaison[0] || couleursStables[2] == combinaison[3])
   {
-    allumerDEL(2, 255, 255, 0);
     del[2] = 1;
   }
   else 
   {
-    allumerDEL(2, 255, 0, 0);
     del[2] = 0;
   }
 
   if(couleursStables[3] == combinaison[3])
   {
-    allumerDEL(3, 0, 255, 0);
     del[3] = 2;
   }
 
   else if(couleursStables[3] == combinaison[1] ||couleursStables[3] == combinaison[2] || couleursStables[3] == combinaison[0])
   {
-    allumerDEL(3, 255, 255, 0);
     del[3] = 1;
   }
   else 
   {
-    allumerDEL(3, 255, 0, 0);
     del[3] = 0;
   }
 
   if (couleursStables[0] == combinaison[0] && couleursStables[1] == combinaison[1] && couleursStables[2] == combinaison[2] 
     && couleursStables[3] == combinaison[3])
   {
-    flashVert();
+    Serial1.println("FlashVert");
     //afficher_win();
     // faire jouer chanson victoire
     DanseVictoire();
     delay(1500);
-    callbackEteindreDEL();
+    Serial1.println("OFF");
     softwareReset();
   }
   lecture = lecture + 1;
   }
+  Serial1.println("DEL," + String(del[0]) +","+ String(del[1]) +","+ String(del[2]) +","+ String(del[3]));
  String trame = "ESSAI," + String(essais) + "," + String (couleursStables[0]) +","+ String (couleursStables[1])
  +","+ String (couleursStables[2]) +","+ String (couleursStables[3]) +","+ String (del[0]) +","+ String (del[1]) +","+
  String (del[2]) +","+ String (del[3]);
   Serial2.println (trame);
   essais = essais + 1;
-  callbackEteindreDEL();
+  Serial1.println("OFF");
 }
   //si nb essais max atteint
   
-    flashRouge();
+    Serial1.println("FlashRouge");
     //afficher_lose();
     //faire jouer chanson defaite
 
   DanseDefaite();
   delay(1500);
-  callbackEteindreDEL();
+  Serial1.println("OFF");
   softwareReset();
 }
 
@@ -785,7 +706,7 @@ while (essais > 8)
     if(ROBUS_IsBumper(3)){
       softwareReset();
     }
-    etat_bouton = analogRead(A7);
+    etat_bouton = analogRead(A9);
    }
    for (uint8_t i = 0; i < NB_CAPTEURS; i++) {
     if (!present[i]) continue;
@@ -802,7 +723,6 @@ while (essais > 8)
   
   if(couleursStables[0] == combinaison[0])
   {
-    allumerDEL(0, 0, 255, 0);
     del[0] = 2;
   }
   else if(couleursStables[0] == 6 || couleursStables[1] == 6 || couleursStables[2]== 6 || couleursStables[3] == 6)
@@ -819,95 +739,85 @@ while (essais > 8)
 
   else if(couleursStables[0] == combinaison[1] ||couleursStables[0] == combinaison[2] || couleursStables[0] == combinaison[3])
   {
-    allumerDEL(0, 255, 255, 0);
     del[0]= 1;
   }
   else 
   {
-    allumerDEL(0, 255, 0, 0);
     del[0] = 0;
   }
 
   if(couleursStables[1] == combinaison[1])
   {
-    allumerDEL(1, 0, 255, 0);
     del[1] = 2;
   }
 
   else if(couleursStables[1] == combinaison[0] ||couleursStables[1] == combinaison[2] || couleursStables[1] == combinaison[3])
   {
-    allumerDEL(1, 255, 255, 0);
     del[1] = 1;
   }
   else 
   {
-    allumerDEL(1, 255, 0, 0);
     del[1] = 0;
   }
 
   if(couleursStables[2] == combinaison[2])
   {
-    allumerDEL(2, 0, 255, 0);
     del[2] = 2;
   }
 
   else if(couleursStables[2] == combinaison[1] ||couleursStables[2] == combinaison[0] || couleursStables[2] == combinaison[3])
   {
-    allumerDEL(2, 255, 255, 0);
     del[2] = 1;
   }
   else 
   {
-    allumerDEL(2, 255, 0, 0);
     del[2] = 0;
   }
 
   if(couleursStables[3] == combinaison[3])
   {
-    allumerDEL(3, 0, 255, 0);
     del[3] = 2;
   }
 
   else if(couleursStables[3] == combinaison[1] ||couleursStables[3] == combinaison[2] || couleursStables[3] == combinaison[0])
   {
-    allumerDEL(3, 255, 255, 0);
     del[3] = 1;
   }
   else 
   {
-    allumerDEL(3, 255, 0, 0);
     del[3] = 0;
   }
   
   if (couleursStables[0] == combinaison[0] && couleursStables[1] == combinaison[1] && couleursStables[2] == combinaison[2]
      && couleursStables[3] == combinaison[3])
   {
-    flashVert();
+    Serial1.println("FlashVert");
     // faire jouer chanson victoire
     DanseVictoire();
     delay(1500);
-    callbackEteindreDEL();
+    Serial1.println("OFF");
     softwareReset();
   }
   lecture = lecture + 1;
 }
+Serial1.println("DEL," + String(del[0]) +","+ String(del[1]) +","+ String(del[2]) +","+ String(del[3]));
 String trame = "ESSAI," + String(essais) + "," + String (couleursStables[0]) +","+ String (couleursStables[1])
  +","+ String (couleursStables[2]) +","+ String (couleursStables[3]) +","+ String (del[0]) +","+ String (del[1]) +","+
  String (del[2]) +","+ String (del[3]);
  Serial2.println (trame);
 essais = essais + 1;
-callbackEteindreDEL();
+Serial1.println("OFF");
 }
 
   //lorsque nb essais max
   
-    flashRouge();
+    Serial1.println("FlashRouge");
     //afficher_lose();
     //faire jouer chanson defaite
 
   DanseDefaite();
   delay(1500);
-  callbackEteindreDEL();
+  Serial1.println("OFF");
   softwareReset();
 }
 
@@ -930,7 +840,7 @@ if(position == 3)
     if(ROBUS_IsBumper(3)){
       softwareReset();
     }
-    etat_bouton = analogRead(A7);
+    etat_bouton = analogRead(A9);
    }
 
     for (uint8_t i = 0; i < NB_CAPTEURS; i++) {
@@ -977,41 +887,40 @@ if(position == 3)
   
   for(int i = 0; i < compteur; i++)
   {
-    allumerDEL(i, 0, 255, 0);
     del[i] = 2;
   }
   for(int j = 3; j >= compteur; j--)
   {
-    allumerDEL(j - 1, 255, 0, 0);
     del[j] = 0;
   }
 
   if (couleursStables[0] == combinaison[0] && couleursStables[1] == combinaison[1] && couleursStables[2] == combinaison[2] 
     && couleursStables[3]== combinaison[3])
   {
-    flashVert();
+    Serial1.println("FlashVert");
     // faire jouer chanson victoire
     DanseVictoire();
     delay(1500);
-    callbackEteindreDEL();
+    Serial1.println("OFF");
     softwareReset();
   }
   lecture = lecture + 1;
 }
+Serial1.println("DEL," + String(del[0]) +","+ String(del[1]) +","+ String(del[2]) +","+ String(del[3]));
 String trame = "ESSAI," + String(essais) + "," + String (couleursStables[0]) +","+ String (couleursStables[1])
  +","+ String (couleursStables[2]) +","+ String (couleursStables[3]) +","+ String (del[0]) +","+ String (del[1]) +","+
  String (del[2]) +","+ String (del[3]);
  Serial2.println (trame);
   essais = essais + 1;
-  callbackEteindreDEL();
+  Serial1.println("OFF");
 }
   // lorsque nb essais max atteint
   
-    flashRouge();
+    Serial1.println("FlashRouge");
     //faire jouer chanson defaite
   DanseDefaite();
   delay(1500);
-callbackEteindreDEL();
+Serial1.println("OFF");
 softwareReset();
 }
 }
