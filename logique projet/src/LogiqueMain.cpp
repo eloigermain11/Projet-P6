@@ -44,7 +44,7 @@ byte crochet[] = {
 int etat_X,etat_bouton;
 int position = 1;
 int menu_actif = 1;
-int essais = 8;
+int essais = 0;
 int combinaison[4];
 
 LiquidCrystal lcd(RS,ENABLE,DIGITAL1,DIGITAL2,DIGITAL3,DIGITAL4);
@@ -609,13 +609,12 @@ lcd.print("Essai(s)");
 lcd.setCursor(0,1);
 lcd.print("restant(s)");
 lcd.setCursor(0,2);
-lcd.print(essais);
-delay(50000);
+lcd.print(8 - essais);
 }
-
 
 void loop()
 {
+  
 detecterMain();
 if(veille == true){
 EcrireMenu();
@@ -629,6 +628,10 @@ if(position == 1)
   GenererCombinaison(1);
   
   while(essais < 8)
+  {
+    int lecture = 0;
+    
+  while(lecture == 0)
   {
     afficher_essais();
    etat_bouton = 500;
@@ -662,6 +665,17 @@ if(position == 1)
   {
     allumerDEL(0, 255, 255, 0);
     del[0]= 1;
+  }
+  else if(couleursStables[0] == 6 || couleursStables[1] == 6 || couleursStables[2]== 6 || couleursStables[3] == 6)
+  {
+    lcd.clear();
+    delay(500);
+    lcd.setCursor(3, 2);
+    lcd.print("Jeton(s)");
+    lcd.setCursor(3,3);
+    lcd.print("Manquant(s)");
+    lecture = lecture -1 ;
+    
   }
   else 
   {
@@ -731,6 +745,8 @@ if(position == 1)
     callbackEteindreDEL();
     softwareReset();
   }
+  lecture = lecture + 1;
+  }
  String trame = "ESSAI," + String(essais) + "," + String (couleursStables[0]) +","+ String (couleursStables[1])
  +","+ String (couleursStables[2]) +","+ String (couleursStables[3]) +","+ String (del[0]) +","+ String (del[1]) +","+
  String (del[2]) +","+ String (del[3]);
@@ -759,6 +775,9 @@ if(position == 2)
   
 while (essais > 8)
 {
+  int lecture = 0;
+  while(lecture == 0)
+  {
   afficher_essais();  
   etat_bouton = 500;
    while(etat_bouton > 50)
@@ -785,6 +804,17 @@ while (essais > 8)
   {
     allumerDEL(0, 0, 255, 0);
     del[0] = 2;
+  }
+  else if(couleursStables[0] == 6 || couleursStables[1] == 6 || couleursStables[2]== 6 || couleursStables[3] == 6)
+  {
+    lcd.clear();
+    delay(500);
+    lcd.setCursor(3, 2);
+    lcd.print("Jeton(s)");
+    lcd.setCursor(3,3);
+    lcd.print("Manquant(s)");
+    lecture = lecture -1 ;
+    
   }
 
   else if(couleursStables[0] == combinaison[1] ||couleursStables[0] == combinaison[2] || couleursStables[0] == combinaison[3])
@@ -859,6 +889,8 @@ while (essais > 8)
     callbackEteindreDEL();
     softwareReset();
   }
+  lecture = lecture + 1;
+}
 String trame = "ESSAI," + String(essais) + "," + String (couleursStables[0]) +","+ String (couleursStables[1])
  +","+ String (couleursStables[2]) +","+ String (couleursStables[3]) +","+ String (del[0]) +","+ String (del[1]) +","+
  String (del[2]) +","+ String (del[3]);
@@ -888,6 +920,9 @@ if(position == 3)
 
   while(essais < 8)
   {
+    int lecture = 0;
+    while(lecture == 0)
+    {
     afficher_essais();
     etat_bouton = 500;
    while(etat_bouton > 50)
@@ -911,6 +946,17 @@ if(position == 3)
     afficherLigne(i, lue, r, g, b, c, ecartSurC, changement);
   }
   //compteur nb bonne couleur bien placer
+  if(couleursStables[0] == 6 || couleursStables[1] == 6 || couleursStables[2]== 6 || couleursStables[3] == 6)
+  {
+    lcd.clear();
+    delay(500);
+    lcd.setCursor(3, 2);
+    lcd.print("Jeton(s)");
+    lcd.setCursor(3,3);
+    lcd.print("Manquant(s)");
+    lecture = lecture -1 ;
+    
+  }
   int compteur = 0;
   if(couleursStables[0] == combinaison[0])
   {
@@ -934,7 +980,7 @@ if(position == 3)
     allumerDEL(i, 0, 255, 0);
     del[i] = 2;
   }
-  for(int j = 4; j > compteur; j--)
+  for(int j = 3; j >= compteur; j--)
   {
     allumerDEL(j - 1, 255, 0, 0);
     del[j] = 0;
@@ -950,6 +996,8 @@ if(position == 3)
     callbackEteindreDEL();
     softwareReset();
   }
+  lecture = lecture + 1;
+}
 String trame = "ESSAI," + String(essais) + "," + String (couleursStables[0]) +","+ String (couleursStables[1])
  +","+ String (couleursStables[2]) +","+ String (couleursStables[3]) +","+ String (del[0]) +","+ String (del[1]) +","+
  String (del[2]) +","+ String (del[3]);
