@@ -7,7 +7,7 @@
 #define PCAADDR 0x70
 #define NB_CAPTEURS 4
 
-int del[3];
+int del[4];
 const int PULSE_720DEG = 15900;
 // put function declarations here:
 
@@ -426,11 +426,11 @@ void setup() {
   wdt_disable();
   BoardInit();
   Serial.begin(9600);
+  Serial1.println(9600);
   Serial2.begin(9600);
   delay(200);
-  pinMode(A5,INPUT); // X
-  pinMode(A6,INPUT); // Y
-  pinMode(A7,INPUT); // Bouton
+  pinMode(A8,INPUT); // X
+  pinMode(A9,INPUT); // Bouton
   pinMode(CONTRASTE,OUTPUT);
   analogWrite(CONTRASTE,75); //Chiffre pour bien voir l'écriture
   lcd.begin(16,4);
@@ -572,7 +572,7 @@ if(position == 1)
     if(ROBUS_IsBumper(3)){
       softwareReset();
     }
-    etat_bouton = analogRead(A7);
+    etat_bouton = analogRead(A9);
    }
    for (uint8_t i = 0; i < NB_CAPTEURS; i++) {
     if (!present[i]) continue;
@@ -587,16 +587,7 @@ if(position == 1)
     afficherLigne(i, lue, r, g, b, c, ecartSurC, changement);
   }
   // mettre même chose que difficulté moyenne
-  if(couleursStables[0] == combinaison[0])
-  {
-    del[0] = 2;
-  }
-
-  else if(couleursStables[0] == combinaison[1] ||couleursStables[0] == combinaison[2] || couleursStables[0] == combinaison[3])
-  {
-    del[0]= 1;
-  }
-  else if(couleursStables[0] == 6 || couleursStables[1] == 6 || couleursStables[2]== 6 || couleursStables[3] == 6)
+  if(couleursStables[0] == 6 || couleursStables[1] == 6 || couleursStables[2]== 6 || couleursStables[3] == 6)
   {
     lcd.clear();
     delay(500);
@@ -607,6 +598,16 @@ if(position == 1)
     lecture = lecture -1 ;
     
   }
+  else if(couleursStables[0] == combinaison[0])
+  {
+    del[0] = 2;
+  }
+
+  else if(couleursStables[0] == combinaison[1] ||couleursStables[0] == combinaison[2] || couleursStables[0] == combinaison[3])
+  {
+    del[0]= 1;
+  }
+  
   else 
   {
     del[0] = 0;
@@ -694,7 +695,7 @@ if(position == 2)
   // generer combinaisons moyenne aleatoire toutes les combinaisons sont possibles mais plus de feedback
    // generer combinaisons facile aleatoire peux pas repeter couleur et utilise juste 4 couleur
   
-while (essais > 8)
+while (essais < 8)
 {
   int lecture = 0;
   while(lecture == 0)
@@ -720,12 +721,7 @@ while (essais > 8)
 
     afficherLigne(i, lue, r, g, b, c, ecartSurC, changement);
   }
-  
-  if(couleursStables[0] == combinaison[0])
-  {
-    del[0] = 2;
-  }
-  else if(couleursStables[0] == 6 || couleursStables[1] == 6 || couleursStables[2]== 6 || couleursStables[3] == 6)
+  if(couleursStables[0] == 6 || couleursStables[1] == 6 || couleursStables[2]== 6 || couleursStables[3] == 6)
   {
     lcd.clear();
     delay(500);
@@ -736,6 +732,12 @@ while (essais > 8)
     lecture = lecture -1 ;
     
   }
+
+  else if(couleursStables[0] == combinaison[0])
+  {
+    del[0] = 2;
+  }
+  
 
   else if(couleursStables[0] == combinaison[1] ||couleursStables[0] == combinaison[2] || couleursStables[0] == combinaison[3])
   {
