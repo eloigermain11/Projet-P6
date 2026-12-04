@@ -14,13 +14,13 @@ const int PULSE_720DEG = 15900;
 int DanseVictoire();
 int DanseDefaite();
 
-const int CONTRASTE = 10;
+const int CONTRASTE = 11;
 const int RS = A6;
 const int ENABLE = A7;
-const int DIGITAL1 = 49;
-const int DIGITAL2 = 50;
-const int DIGITAL3 = 52;
-const int DIGITAL4 = 51;
+const int DIGITAL1 = 47;
+const int DIGITAL2 = 46;
+const int DIGITAL3 = 48;
+const int DIGITAL4 = 49;
 const int FLECHE = 0x7E;
 
 byte crochet[] = {
@@ -421,43 +421,6 @@ void Confirmation(int ligne) {
   }
 }
 
-void setup() {
-  MCUSR = 0;
-  wdt_disable();
-  BoardInit();
-  Serial.begin(9600);
-  Serial1.println(9600);
-  Serial2.begin(9600);
-  delay(200);
-  pinMode(A8,INPUT); // X
-  pinMode(A9,INPUT); // Bouton
-  pinMode(CONTRASTE,OUTPUT);
-  analogWrite(CONTRASTE,75); //Chiffre pour bien voir l'écriture
-  lcd.begin(16,4);
-  lcd.clear();
-  Serial.println("DEBUT");
-  lcd.createChar(0, crochet);
-  EcrireMenu();
-  SelectionMenu(position);
-  Wire.begin();
-
-  Serial.println();
-  Serial.println(F("=== CapteurCouleur - 4 x TCS34725 via PCA9546 ==="));
-
-  for (uint8_t i = 0; i < NB_CAPTEURS; i++) {
-    couleursStables[i] = AUCUNE;
-    etats[i].candidate = AUCUNE;
-    etats[i].compteur = 0;
-  }
-
-  initialiserCapteurCouleur();
-
-  Serial.println(F("Couleurs : AUCUNE, BLEU, VERT, ROUGE, JAUNE, BLANC, NOIR"));
-  Serial.println();
-
-  dernierCycle = millis();
-
-}
 
 void GenererCombinaison(int position)
 // le mieux est d'appeler la fonction juste une fois par partie vu que toutes les diffcultés sont dans la focntion
@@ -544,11 +507,46 @@ lcd.setCursor(0,2);
 lcd.print(8 - essais);
 }
 
+void setup() {
+  MCUSR = 0;
+  wdt_disable();
+  BoardInit();
+  Serial.begin(9600);
+  Serial1.begin(9600);
+  Serial2.begin(9600);
+  delay(200);
+  pinMode(A8,INPUT); // X
+  pinMode(A9,INPUT); // Bouton
+  pinMode(CONTRASTE,OUTPUT);
+  analogWrite(CONTRASTE,20); //Chiffre pour bien voir l'écriture
+  lcd.begin(16,4);
+  lcd.clear();
+  Serial.println("DEBUT");
+  lcd.createChar(0, crochet);
+  Wire.begin();
+
+  Serial.println();
+  Serial.println(F("=== CapteurCouleur - 4 x TCS34725 via PCA9546 ==="));
+
+  for (uint8_t i = 0; i < NB_CAPTEURS; i++) {
+    couleursStables[i] = AUCUNE;
+    etats[i].candidate = AUCUNE;
+    etats[i].compteur = 0;
+  }
+
+  initialiserCapteurCouleur();
+
+  Serial.println(F("Couleurs : AUCUNE, BLEU, VERT, ROUGE, JAUNE, BLANC, NOIR"));
+  Serial.println();
+
+  dernierCycle = millis();
+
+}
+
 void loop()
 {
-  
 detecterMain();
-if(veille == true){
+
 EcrireMenu();
 while(menu_actif == 1){
 afficher_menu();
@@ -924,6 +922,5 @@ String trame = "ESSAI," + String(essais) + "," + String (couleursStables[0]) +",
   delay(1500);
 Serial1.println("OFF");
 softwareReset();
-}
 }
 }
