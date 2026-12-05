@@ -68,13 +68,16 @@ void setup()
     pinMode(PIN_DEL_VERTES[i], OUTPUT);
     couleurRGB(i, 0, 0, 0);
   }
+  Serial.println("Setup");
 }
 
 void loop()
 {
+  Serial.println("Loop");
   while(Serial1.available())
   {
     char commande = Serial1.read();
+    Serial.println(commande);
     if(commande == '\n')
     {
       cmd.trim();
@@ -91,25 +94,30 @@ void loop()
           if (codes[i] == 2) couleurRGB(i, 0, 255, 0);
           else if (codes[i] == 1) couleurRGB(i, 255, 255, 0);
           else if (codes[i] == 0) couleurRGB(i, 255, 0, 0);
-
+          Serial.println(codes[i]);  
         }
       }
       else if (cmd == "OFF")
       {
         callbackEteindreDEL();
+        Serial.println("OFF");
       }
       else if (cmd == "FlashRouge")
       {
         flashRouge();
+        Serial.println("FlashRouge");
       }
       else if (cmd == "FlashVert")
       {
         flashVert();
+        Serial.println("FlashVert");
       }
       cmd = "";
+      
     }
     else{
       cmd += commande;
+      Serial.println(cmd);
     }
   }
 }
