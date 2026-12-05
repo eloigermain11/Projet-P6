@@ -358,6 +358,7 @@ bool initialiserCapteurCouleur() {
 }
 
 void EcrireMenu(){
+  Serial.println("ecrire menu");
   lcd.home();
   lcd.print("DIFFICULTE ?");
   lcd.setCursor(0,1);
@@ -371,6 +372,7 @@ void EcrireMenu(){
 }
 
 void SelectionMenu(int ligne) {
+  Serial.println("selection menu");
   switch(ligne){
     case 1:
     lcd.setCursor(0,ligne+1);
@@ -396,6 +398,7 @@ void SelectionMenu(int ligne) {
 }
 
 void Confirmation(int ligne) {
+  Serial.println("confirmation");
   switch(ligne){
     case 1:
     lcd.setCursor(7,1);
@@ -463,13 +466,60 @@ void GenererCombinaison(int position)
 }
 }
 
-void afficher_menu(){
-  analogWrite(CONTRASTE,75); //Chiffre pour bien voir l'écriture
-  lcd.begin(16,4); // Peut être juste lcd.display() si lcd utilisé avant
+
+void afficher_essais(){
+lcd.clear();
+delay(1000);
+lcd.print("Essai(s)");
+lcd.setCursor(0,1);
+lcd.print("restant(s)");
+lcd.setCursor(0,2);
+lcd.print(8 - essais);
+}
+
+void setup() {
+  MCUSR = 0;
+  wdt_disable();
+  BoardInit();
+  Serial.begin(9600);
+  Serial1.begin(9600);
+  Serial2.begin(9600);
+  delay(200);
+  pinMode(A8,INPUT); // X
+  pinMode(A9,INPUT); // Bouton
+  pinMode(CONTRASTE,OUTPUT);
+  analogWrite(CONTRASTE,75);
+  delay(200); 
+  lcd.begin(16,4);
   lcd.clear();
   Serial.println("DEBUT");
   lcd.createChar(0, crochet);
+  Wire.begin();
+
+  Serial.println();
+  Serial.println(F("=== CapteurCouleur - 4 x TCS34725 via PCA9546 ==="));
+
+  for (uint8_t i = 0; i < NB_CAPTEURS; i++) {
+    couleursStables[i] = AUCUNE;
+    etats[i].candidate = AUCUNE;
+    etats[i].compteur = 0;
+  }
+  
+
+  initialiserCapteurCouleur();
+
+  Serial.println(F("Couleurs : AUCUNE, BLEU, VERT, ROUGE, JAUNE, BLANC, NOIR"));
+  Serial.println();
+
+  dernierCycle = millis();
+
+}
+
+void afficher_menu(){
+  
+  Serial.println("DEbuT");
   EcrireMenu();
+  delay(250);
   SelectionMenu(position);
   // Choix de la difficulté
   while (menu_actif == 1){
@@ -497,60 +547,12 @@ void afficher_menu(){
 }
 }
 
-void afficher_essais(){
-lcd.clear();
-delay(1000);
-lcd.print("Essai(s)");
-lcd.setCursor(0,1);
-lcd.print("restant(s)");
-lcd.setCursor(0,2);
-lcd.print(8 - essais);
-}
-
-void setup() {
-  MCUSR = 0;
-  wdt_disable();
-  BoardInit();
-  Serial.begin(9600);
-  Serial1.begin(9600);
-  Serial2.begin(9600);
-  delay(200);
-  pinMode(A8,INPUT); // X
-  pinMode(A9,INPUT); // Bouton
-  pinMode(CONTRASTE,OUTPUT);
-  analogWrite(CONTRASTE,20); //Chiffre pour bien voir l'écriture
-  lcd.begin(16,4);
-  lcd.clear();
-  Serial.println("DEBUT");
-  lcd.createChar(0, crochet);
-  Wire.begin();
-
-  Serial.println();
-  Serial.println(F("=== CapteurCouleur - 4 x TCS34725 via PCA9546 ==="));
-
-  for (uint8_t i = 0; i < NB_CAPTEURS; i++) {
-    couleursStables[i] = AUCUNE;
-    etats[i].candidate = AUCUNE;
-    etats[i].compteur = 0;
-  }
-
-  initialiserCapteurCouleur();
-
-  Serial.println(F("Couleurs : AUCUNE, BLEU, VERT, ROUGE, JAUNE, BLANC, NOIR"));
-  Serial.println();
-
-  dernierCycle = millis();
-
-}
-
 void loop()
 {
 detecterMain();
 
-EcrireMenu();
-while(menu_actif == 1){
+delay(250);
 afficher_menu();
-}
  
 if(position == 1)
 {
