@@ -109,9 +109,9 @@ void detecterMain(){
   int det;
   while (veille == false)
   {
-    det = ROBUS_ReadIR(0);
+    det = ROBUS_ReadIR(1);
     Serial.println(det);
-    if (ROBUS_ReadIR(0) >= 400)
+    if (ROBUS_ReadIR(1) >= 400)
     {
       veille = true;
     }
@@ -120,6 +120,7 @@ void detecterMain(){
 }
 
 int DanseVictoire() {
+  Serial.println("victoire");
   int32_t delta_gauche = 0;
   MOTOR_SetSpeed(RIGHT,-0.25);
   MOTOR_SetSpeed(LEFT,0.25);
@@ -133,6 +134,7 @@ int DanseVictoire() {
   return 1;
 }
 int DanseDefaite() {
+  Serial.println("defaite");
   int32_t delta_gauche = 0;
   MOTOR_SetSpeed(RIGHT,-0.25);
   MOTOR_SetSpeed(LEFT,0.25);
@@ -481,12 +483,13 @@ void setup() {
   MCUSR = 0;
   wdt_disable();
   BoardInit();
+  delay(200);
   Serial.begin(9600);
   Serial1.begin(9600);
   Serial2.begin(9600);
-  delay(200);
+  delay(1000);
   pinMode(A8,INPUT); // X
-  pinMode(A9,INPUT); // Bouton
+  pinMode(A9,INPUT_PULLUP); // Bouton
   pinMode(CONTRASTE,OUTPUT);
   analogWrite(CONTRASTE,75);
   delay(200); 
@@ -520,7 +523,6 @@ void afficher_menu(){
   Serial.println("DEbuT");
   EcrireMenu();
   delay(250);
-  SelectionMenu(position);
   // Choix de la difficulté
   while (menu_actif == 1){
   etat_X = analogRead(A8);
@@ -556,8 +558,10 @@ afficher_menu();
  
 if(position == 1)
 {
+  Serial.println("facile");
   Serial2.println("DIFF,Facile");
   GenererCombinaison(1);
+  Serial2.println("WIN," + String(combinaison[0]) +","+ String(combinaison[1]) +","+ String(combinaison[2]) +","+ String(combinaison[3]));
   
   while(essais < 8)
   {
@@ -566,13 +570,19 @@ if(position == 1)
   while(lecture == 0)
   {
     afficher_essais();
+    int test = 1;
+    
    etat_bouton = 500;
-   while(etat_bouton > 50)
+   while(test == 1)
    {
-    if(ROBUS_IsBumper(3)){
+    if(ROBUS_IsBumper(0)){
       softwareReset();
     }
     etat_bouton = analogRead(A9);
+    if(etat_bouton < 50)
+    {
+      test = 0;
+    }
    }
    for (uint8_t i = 0; i < NB_CAPTEURS; i++) {
     if (!present[i]) continue;
@@ -591,10 +601,11 @@ if(position == 1)
   {
     lcd.clear();
     delay(500);
-    lcd.setCursor(3, 2);
-    lcd.print("Jeton(s)");
-    lcd.setCursor(3,3);
-    lcd.print("Manquant(s)");
+    lcd.setCursor(4, 1);
+    lcd.print("JETON(S)");
+    lcd.setCursor(3,2);
+    lcd.print("MANQUANT(S)");
+    delay(1500);
     lecture = lecture -1 ;
     
   }
@@ -658,9 +669,15 @@ if(position == 1)
   if (couleursStables[0] == combinaison[0] && couleursStables[1] == combinaison[1] && couleursStables[2] == combinaison[2] 
     && couleursStables[3] == combinaison[3])
   {
+    Serial2.println("DIFF, Facile");
+    Serial1.println("DEL," + String(del[0]) +","+ String(del[1]) +","+ String(del[2]) +","+ String(del[3]));
+    String trame = "ESSAI," + String(essais) + "," + String (couleursStables[0]) +","+ String (couleursStables[1])
+     +","+ String (couleursStables[2]) +","+ String (couleursStables[3]) +","+ String (del[0]) +","+ String (del[1]) +","+
+    String (del[2]) +","+ String (del[3]);
+    delay(1000);
+    Serial2.println (trame);
     Serial1.println("FlashVert");
-    //afficher_win();
-    // faire jouer chanson victoire
+    delay(1000);
     DanseVictoire();
     delay(1500);
     Serial1.println("OFF");
@@ -668,20 +685,21 @@ if(position == 1)
   }
   lecture = lecture + 1;
   }
+  Serial2.println("DIFF, Facile");
   Serial1.println("DEL," + String(del[0]) +","+ String(del[1]) +","+ String(del[2]) +","+ String(del[3]));
  String trame = "ESSAI," + String(essais) + "," + String (couleursStables[0]) +","+ String (couleursStables[1])
  +","+ String (couleursStables[2]) +","+ String (couleursStables[3]) +","+ String (del[0]) +","+ String (del[1]) +","+
  String (del[2]) +","+ String (del[3]);
   Serial2.println (trame);
   essais = essais + 1;
-  Serial1.println("OFF");
+
 }
   //si nb essais max atteint
-  
+  Serial2.println("WIN," + String(combinaison[0]) +","+ String(combinaison[1]) +","+ String(combinaison[2]) +","+ String(combinaison[3]));
     Serial1.println("FlashRouge");
     //afficher_lose();
     //faire jouer chanson defaite
-
+  delay(2000);
   DanseDefaite();
   delay(1500);
   Serial1.println("OFF");
@@ -690,24 +708,32 @@ if(position == 1)
 
 if(position == 2)
 {
+  Serial.println("moyen");
   Serial2.println("DIFF,Moyen");
   GenererCombinaison(2);
-  // generer combinaisons moyenne aleatoire toutes les combinaisons sont possibles mais plus de feedback
-   // generer combinaisons facile aleatoire peux pas repeter couleur et utilise juste 4 couleur
-  
+  Serial2.println("WIN," + String(combinaison[0]) +","+ String(combinaison[1]) +","+ String(combinaison[2]) +","+ String(combinaison[3]));
+ 
 while (essais < 8)
 {
   int lecture = 0;
+  
   while(lecture == 0)
   {
-  afficher_essais();  
+    afficher_essais(); 
+    int test = 1;
   etat_bouton = 500;
-   while(etat_bouton > 50)
+   while(test == 1)
    {
-    if(ROBUS_IsBumper(3)){
+    if(ROBUS_IsBumper(0)){
       softwareReset();
     }
     etat_bouton = analogRead(A9);
+
+    if(etat_bouton < 50)
+    {
+      test = 0;
+      Serial.println(etat_bouton);
+    }
    }
    for (uint8_t i = 0; i < NB_CAPTEURS; i++) {
     if (!present[i]) continue;
@@ -723,14 +749,14 @@ while (essais < 8)
   }
   if(couleursStables[0] == 6 || couleursStables[1] == 6 || couleursStables[2]== 6 || couleursStables[3] == 6)
   {
-    lcd.clear();
+   lcd.clear();
     delay(500);
-    lcd.setCursor(3, 2);
-    lcd.print("Jeton(s)");
-    lcd.setCursor(3,3);
-    lcd.print("Manquant(s)");
+    lcd.setCursor(4, 1);
+    lcd.print("JETON(S)");
+    lcd.setCursor(3,2);
+    lcd.print("MANQUANT(S)");
+    delay(1500);
     lecture = lecture -1 ;
-    
   }
 
   else if(couleursStables[0] == combinaison[0])
@@ -793,30 +819,38 @@ while (essais < 8)
   if (couleursStables[0] == combinaison[0] && couleursStables[1] == combinaison[1] && couleursStables[2] == combinaison[2]
      && couleursStables[3] == combinaison[3])
   {
+    Serial2.println("DIFF, Moyen");
+    Serial1.println("DEL," + String(del[0]) +","+ String(del[1]) +","+ String(del[2]) +","+ String(del[3]));
+    String trame = "ESSAI," + String(essais) + "," + String (couleursStables[0]) +","+ String (couleursStables[1])
+     +","+ String (couleursStables[2]) +","+ String (couleursStables[3]) +","+ String (del[0]) +","+ String (del[1]) +","+
+     String (del[2]) +","+ String (del[3]);
+     delay(1000);
     Serial1.println("FlashVert");
+    delay(1000);
     // faire jouer chanson victoire
     DanseVictoire();
+    Serial2.println (trame);
     delay(1500);
     Serial1.println("OFF");
     softwareReset();
   }
   lecture = lecture + 1;
 }
+Serial2.println("DIFF, Moyen");
 Serial1.println("DEL," + String(del[0]) +","+ String(del[1]) +","+ String(del[2]) +","+ String(del[3]));
 String trame = "ESSAI," + String(essais) + "," + String (couleursStables[0]) +","+ String (couleursStables[1])
  +","+ String (couleursStables[2]) +","+ String (couleursStables[3]) +","+ String (del[0]) +","+ String (del[1]) +","+
  String (del[2]) +","+ String (del[3]);
  Serial2.println (trame);
 essais = essais + 1;
-Serial1.println("OFF");
-}
 
+}
+Serial2.println("WIN," + String(combinaison[0]) +","+ String(combinaison[1]) +","+ String(combinaison[2]) +","+ String(combinaison[3]));
   //lorsque nb essais max
-  
     Serial1.println("FlashRouge");
     //afficher_lose();
     //faire jouer chanson defaite
-
+  delay(2000);
   DanseDefaite();
   delay(1500);
   Serial1.println("OFF");
@@ -826,23 +860,31 @@ Serial1.println("OFF");
 
 if(position == 3)
 {
+  Serial.println("difficile");
   Serial2.println("DIFF,Difficile");
   GenererCombinaison(3);
+  Serial2.println("WIN," + String(combinaison[0]) +","+ String(combinaison[1]) +","+ String(combinaison[2]) +","+ String(combinaison[3]));
   // generer combinaisons difficile aleatoire toutes les combinaisons sont possibles mais moins de feedback
 
   while(essais < 8)
   {
+    
     int lecture = 0;
     while(lecture == 0)
     {
+      int test = 1;
     afficher_essais();
     etat_bouton = 500;
-   while(etat_bouton > 50)
+   while(test == 1)
    {
-    if(ROBUS_IsBumper(3)){
+    if(ROBUS_IsBumper(0)){
       softwareReset();
     }
     etat_bouton = analogRead(A9);
+    if(etat_bouton < 50)
+    {
+      test = 0;
+    }
    }
 
     for (uint8_t i = 0; i < NB_CAPTEURS; i++) {
@@ -862,15 +904,15 @@ if(position == 3)
   {
     lcd.clear();
     delay(500);
-    lcd.setCursor(3, 2);
-    lcd.print("Jeton(s)");
-    lcd.setCursor(3,3);
-    lcd.print("Manquant(s)");
+    lcd.setCursor(4, 1);
+    lcd.print("JETON(S)");
+    lcd.setCursor(3,2);
+    lcd.print("MANQUANT(S)");
+    delay(1500);
     lecture = lecture -1 ;
-    
   }
   int compteur = 0;
-  if(couleursStables[0] == combinaison[0])
+ if(couleursStables[0] == combinaison[0])
   {
     compteur = compteur + 1;
   }
@@ -899,26 +941,37 @@ if(position == 3)
   if (couleursStables[0] == combinaison[0] && couleursStables[1] == combinaison[1] && couleursStables[2] == combinaison[2] 
     && couleursStables[3]== combinaison[3])
   {
+    Serial2.println("DIFF, Difficile");
+    Serial1.println("DEL," + String(del[0]) +","+ String(del[1]) +","+ String(del[2]) +","+ String(del[3]));
+    String trame = "ESSAI," + String(essais) + "," + String (couleursStables[0]) +","+ String (couleursStables[1])
+    +","+ String (couleursStables[2]) +","+ String (couleursStables[3]) +","+ String (del[0]) +","+ String (del[1]) +","+
+    String (del[2]) +","+ String (del[3]);
+    delay(1000);
+    Serial2.println (trame);
     Serial1.println("FlashVert");
+    delay(1000);
     // faire jouer chanson victoire
     DanseVictoire();
     delay(1500);
     Serial1.println("OFF");
     softwareReset();
+
   }
   lecture = lecture + 1;
 }
+Serial2.println("DIFF, Difficile");
 Serial1.println("DEL," + String(del[0]) +","+ String(del[1]) +","+ String(del[2]) +","+ String(del[3]));
 String trame = "ESSAI," + String(essais) + "," + String (couleursStables[0]) +","+ String (couleursStables[1])
  +","+ String (couleursStables[2]) +","+ String (couleursStables[3]) +","+ String (del[0]) +","+ String (del[1]) +","+
  String (del[2]) +","+ String (del[3]);
  Serial2.println (trame);
   essais = essais + 1;
-  Serial1.println("OFF");
+  
 }
   // lorsque nb essais max atteint
-  
+  Serial2.println("WIN," + String(combinaison[0]) +","+ String(combinaison[1]) +","+ String(combinaison[2]) +","+ String(combinaison[3]));
     Serial1.println("FlashRouge");
+    delay(2000);
     //faire jouer chanson defaite
   DanseDefaite();
   delay(1500);
