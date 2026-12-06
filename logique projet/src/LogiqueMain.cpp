@@ -70,10 +70,10 @@ uint32_t dernierCycle = 0;
 
 
 // Canal clair en dessous duquel on considere que l'objet est noir.
-const uint16_t SEUIL_C_NOIR = 400;
+const uint16_t SEUIL_C_NOIR = 330;
 
 // Canal clair en dessous duquel la mesure n'est pas exploitable.
-const uint16_t SEUIL_C_MIN = 250;
+const uint16_t SEUIL_C_MIN = 200;
 
 // Canal clair au-dessus duquel un signal peu contraste est considere blanc.
 const uint16_t SEUIL_C_BLANC = 1200;
@@ -99,7 +99,7 @@ const uint8_t N_CONFIRMATION = 1;
 
 // Periode entre deux cycles de mesure (ms).
 const uint32_t INTERVALLE_MS = 1000;
-bool veille;
+bool veille = false;
 bool victoire = false;
 
 
@@ -109,11 +109,12 @@ void detecterMain(){
   int det;
   while (veille == false)
   {
-    det = ROBUS_ReadIR(1);
+    det = ROBUS_ReadIR(2);
     Serial.println(det);
-    if (ROBUS_ReadIR(1) >= 400)
+    if (det > 320)
     {
       veille = true;
+      Serial.println("test");
     }
     delay(500);
   }
@@ -462,6 +463,7 @@ void GenererCombinaison(int position)
 		if (test == 0)
 		{
 			combinaison[i] = tableau[i];
+      Serial.println(combinaison[i]);
 		}		
 		}
 	}
@@ -551,10 +553,15 @@ void afficher_menu(){
 
 void loop()
 {
+lcd.setCursor(3,1);
+lcd.print("RECHERCHE");
+lcd.setCursor(0,2);
+lcd.print("D'ASTRONAUTES...");
 detecterMain();
-
+lcd.clear();
 delay(250);
 afficher_menu();
+
  
 if(position == 1)
 {
@@ -575,7 +582,7 @@ if(position == 1)
    etat_bouton = 500;
    while(test == 1)
    {
-    if(ROBUS_IsBumper(0)){
+    if(ROBUS_IsBumper(3)){
       softwareReset();
     }
     etat_bouton = analogRead(A9);
@@ -609,7 +616,8 @@ if(position == 1)
     lecture = lecture -1 ;
     
   }
-  else if(couleursStables[0] == combinaison[0])
+
+ if(couleursStables[0] == combinaison[0])
   {
     del[0] = 2;
   }
@@ -624,7 +632,7 @@ if(position == 1)
     del[0] = 0;
   }
 
-  if(couleursStables[1] == combinaison[1])
+ if(couleursStables[1] == combinaison[1])
   {
     del[1] = 2;
   }
@@ -638,7 +646,7 @@ if(position == 1)
     del[1] = 0;
   }
 
-  if(couleursStables[2] == combinaison[2])
+ if(couleursStables[2] == combinaison[2])
   {
     del[2] = 2;
   }
@@ -724,7 +732,7 @@ while (essais < 8)
   etat_bouton = 500;
    while(test == 1)
    {
-    if(ROBUS_IsBumper(0)){
+    if(ROBUS_IsBumper(3)){
       softwareReset();
     }
     etat_bouton = analogRead(A9);
@@ -759,7 +767,56 @@ while (essais < 8)
     lecture = lecture -1 ;
   }
 
-  else if(couleursStables[0] == combinaison[0])
+  int compteur = 0;
+  int compteur_jaune = 0;
+ if(couleursStables[0] == combinaison[0])
+  {
+    compteur = compteur + 1;
+  }
+  else if(couleursStables[0] == combinaison[1] ||couleursStables[0] == combinaison[2] || couleursStables[0] == combinaison[3])
+  {
+    compteur_jaune += 1 ;
+  }
+  if(couleursStables[1] == combinaison[1])
+  {
+    compteur = compteur + 1;
+  } 
+  else if(couleursStables[1] == combinaison[0] ||couleursStables[1] == combinaison[2] || couleursStables[1] == combinaison[3])
+  {
+    compteur_jaune += 1;
+  }
+  
+  if(couleursStables[2] == combinaison[2])
+  {
+    compteur = compteur + 1;
+  }
+  else if(couleursStables[2] == combinaison[1] ||couleursStables[2] == combinaison[3] || couleursStables[2] == combinaison[0])
+  {
+    compteur_jaune += 1;
+  }
+  if(couleursStables[3] == combinaison[3])
+  {
+    compteur = compteur + 1;
+  }
+ else if(couleursStables[3] == combinaison[1] ||couleursStables[3] == combinaison[2] || couleursStables[3] == combinaison[0])
+  {
+    compteur_jaune += 1;
+  }
+
+  for(int i = 0; i < compteur; i++)
+  {
+    del[i] = 2;
+  }
+  for(int k = compteur; k < (compteur + compteur_jaune); k++)
+  {
+    del[k] = 1;
+  }
+  for(int j = 3; j >= (compteur + compteur_jaune); j--)
+  {
+    del[j] = 0;
+  }
+
+  /*else if(couleursStables[0] == combinaison[0])
   {
     del[0] = 2;
   }
@@ -814,7 +871,7 @@ while (essais < 8)
   else 
   {
     del[3] = 0;
-  }
+  }*/
   
   if (couleursStables[0] == combinaison[0] && couleursStables[1] == combinaison[1] && couleursStables[2] == combinaison[2]
      && couleursStables[3] == combinaison[3])
@@ -877,7 +934,7 @@ if(position == 3)
     etat_bouton = 500;
    while(test == 1)
    {
-    if(ROBUS_IsBumper(0)){
+    if(ROBUS_IsBumper(3)){
       softwareReset();
     }
     etat_bouton = analogRead(A9);
