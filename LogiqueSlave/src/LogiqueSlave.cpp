@@ -1,62 +1,52 @@
 #include <Arduino.h>
-#include <LibRobUS.h>
 
-const int PIN_DEL_ROUGES[]  = {2, 5, 8, 11};
-const int PIN_DEL_VERTES[]  = {3, 6, 9, 10};
-const int PIN_DEL_BLEUES[]  = {4, 7, 12, 13};
-const uint8_t TIMER_DEL  = 0;
-const unsigned long DUREE_DEL_MS = 8000;
+const int PIN_DEL_ROUGES[]  = {33, 31, 29, 27};
+const int PIN_DEL_VERTES[]  = {32, 30, 28, 26};
+const unsigned long DUREE_DEL_MS = 25000;
+unsigned long debutTimerDEL = 0;
+bool timerDELActif = false;
+int intensite = 100;
 String cmd = "";
 
-void couleurRGB(int del,int rouge, int vert, int bleu) {
-  analogWrite(PIN_DEL_ROUGES[del], rouge);
-  analogWrite(PIN_DEL_VERTES[del], vert);
-  analogWrite(PIN_DEL_BLEUES[del], bleu);
+void couleurRG(int del, int rouge, int vert) {
+  analogWrite(PIN_DEL_ROUGES[del], 255 - rouge - intensite);
+  analogWrite(PIN_DEL_VERTES[del], 255 - vert - intensite);
 }
 
 void callbackEteindreDEL() {
   for (int i = 0; i < 4; i++) {
-    couleurRGB(i, 0, 0, 0);
+    couleurRG(i, 0, 0);
   }
-  
-  SOFT_TIMER_Disable(TIMER_DEL);
+  timerDELActif = false;
+  Serial.println("DELs eteintes");
 }
 
-void allumerDEL(int del, int rouge, int vert, int bleu) {
-  SOFT_TIMER_SetCallback(TIMER_DEL, callbackEteindreDEL);
-  SOFT_TIMER_SetDelay(TIMER_DEL, DUREE_DEL_MS);
-  SOFT_TIMER_SetRepetition(TIMER_DEL, 1);
-
-  couleurRGB(del, rouge, vert, bleu);
-
-  SOFT_TIMER_Enable(TIMER_DEL);
+void allumerDEL(int del, int rouge, int vert) {
+  debutTimerDEL = millis();
+  timerDELActif = true;
+  couleurRG(del, rouge, vert);
 }
 
 void flashVert() {
-  for (int i = 0; i < 4; i++) {
-    couleurRGB(i, 0, 255, 0);
+  timerDELActif = false;
+  for (int k = 0; k < 3; k++) {
+    for (int i = 0; i < 4; i++) couleurRG(i, 0, 255 - intensite);
+    delay(400);
+    for (int i = 0; i < 4; i++) couleurRG(i, 0, 0);
+    delay(400);
   }
-  delay(500);
-   
-  for (int i = 0; i < 4; i++) {
-  couleurRGB(i, 0, 0, 0);
-  }
-    delay(500);
-  
 }
 
 void flashRouge() {
-  for (int i = 0; i < 4; i++) {
-    couleurRGB(i, 255, 0, 0);
+  timerDELActif = false;
+  for (int k = 0; k < 3; k++) {
+    for (int i = 0; i < 4; i++) couleurRG(i, 255 - intensite, 0);
+    delay(400);
+    for (int i = 0; i < 4; i++) couleurRG(i, 0, 0);
+    delay(400);
   }
-  delay(500);
-  
-  for (int i = 0; i < 4; i++) {
-    couleurRGB(i, 0, 0, 0);
-  }
-  delay(500);
-  
 }
+
 void setup()
 {
   Serial1.begin(9600);
@@ -64,24 +54,29 @@ void setup()
   for (int i = 0; i < 4; i++)
   {
     pinMode(PIN_DEL_ROUGES[i], OUTPUT);
-    pinMode(PIN_DEL_BLEUES[i], OUTPUT);
     pinMode(PIN_DEL_VERTES[i], OUTPUT);
-    couleurRGB(i, 0, 0, 0);
+    couleurRG(i, 0, 0);
   }
   Serial.println("Setup");
 }
 
 void loop()
 {
-  Serial.println("Loop");
-  while(Serial1.available())
+  if (timerDELActif && (millis() - debutTimerDEL >= DUREE_DEL_MS))
+  {
+    callbackEteindreDEL();
+  }
+
+  while (Serial1.available())
   {
     char commande = Serial1.read();
-    Serial.println(commande);
-    if(commande == '\n')
+    if (commande == '\n')
     {
       cmd.trim();
-      if(cmd.startsWith("DEL,"))
+      Serial.print("Recu: ");
+      Serial.println(cmd);
+
+      if (cmd.startsWith("DEL,") && cmd.length() >= 11)
       {
         int codes[4] = {
           cmd[4] - '0',
@@ -89,35 +84,29 @@ void loop()
           cmd[8] - '0',
           cmd[10] - '0',
         };
-        for (int i =0; i < 4; i++)
+        for (int i = 0; i < 4; i++)
         {
-          if (codes[i] == 2) couleurRGB(i, 0, 255, 0);
-          else if (codes[i] == 1) couleurRGB(i, 255, 255, 0);
-          else if (codes[i] == 0) couleurRGB(i, 255, 0, 0);
-          Serial.println(codes[i]);  
+          if (codes[i] == 2) allumerDEL(i, 0, 255 - intensite);       // Vert
+          else if (codes[i] == 1) allumerDEL(i, 255 - intensite, 255 - intensite); // Jaune
+          else if (codes[i] == 0) allumerDEL(i, 255 - intensite, 0);   // Rouge
         }
       }
       else if (cmd == "OFF")
       {
         callbackEteindreDEL();
-        Serial.println("OFF");
       }
       else if (cmd == "FlashRouge")
       {
         flashRouge();
-        Serial.println("FlashRouge");
       }
       else if (cmd == "FlashVert")
       {
         flashVert();
-        Serial.println("FlashVert");
       }
       cmd = "";
-      
     }
-    else{
+    else {
       cmd += commande;
-      Serial.println(cmd);
     }
   }
 }

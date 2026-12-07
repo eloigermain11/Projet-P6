@@ -11,6 +11,7 @@
     --border: #cbd5e1;
     --text: #0f172a;
     --muted: #64748b;
+    --container-max: min(880px, 94vw);
   }
 
   * {
@@ -24,41 +25,43 @@
     background-color: var(--bg);
     color: var(--text);
     height: 100vh;
+    height: 100dvh;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     align-items: center;
-    padding: 16px 20px;
+    padding: clamp(10px, 1.8dvh, 20px) clamp(10px, 2.5vw, 24px);
     overflow: hidden;
   }
 
   header {
     width: 100%;
-    max-width: 720px;
+    max-width: var(--container-max);
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
+    flex-shrink: 0;
   }
 
   .header-left {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: clamp(8px, 1.5vw, 14px);
   }
 
   h1 {
-    font-size: 1.15rem;
+    font-size: clamp(1rem, 2.2vmin, 1.35rem);
     font-weight: 700;
-    letter-spacing: 0.15em;
+    letter-spacing: 0.14em;
     text-transform: uppercase;
     color: var(--muted);
   }
 
   .difficulty-badge {
-    padding: 4px 12px;
+    padding: clamp(4px, 0.6vmin, 6px) clamp(10px, 1.5vmin, 14px);
     border-radius: 999px;
-    font-size: 0.78rem;
+    font-size: clamp(0.72rem, 1.4vmin, 0.85rem);
     font-weight: 700;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -72,22 +75,25 @@
     filter: brightness(0.96);
   }
 
+  /* Facile : Vert */
   .diff-facile {
     background: #dcfce7;
     color: #15803d;
     border-color: #86efac;
   }
 
-  .diff-moyen {
-    background: #fef9c3;
-    color: #a16207;
-    border-color: #fde047;
-  }
-
+  /* Difficile : Rouge */
   .diff-difficile {
     background: #fee2e2;
     color: #b91c1c;
     border-color: #fca5a5;
+  }
+
+  /* Mastermind : Mauve */
+  .diff-mastermind {
+    background: #f3e8ff;
+    color: #7e22ce;
+    border-color: #d8b4fe;
   }
 
   /* Menu engrenage */
@@ -97,8 +103,8 @@
 
   .gear-btn {
     position: relative;
-    width: 38px;
-    height: 38px;
+    width: clamp(36px, 4.2vmin, 44px);
+    height: clamp(36px, 4.2vmin, 44px);
     padding: 0;
     display: flex;
     align-items: center;
@@ -149,7 +155,7 @@
     position: absolute;
     top: calc(100% + 8px);
     right: 0;
-    width: 230px;
+    width: 235px;
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 14px;
@@ -181,9 +187,9 @@
     color: var(--text);
     border: none;
     box-shadow: none;
-    padding: 8px 10px;
+    padding: 9px 10px;
     border-radius: 8px;
-    font-size: 0.83rem;
+    font-size: 0.85rem;
     font-weight: 500;
     cursor: pointer;
     transition: background 0.12s ease;
@@ -230,24 +236,26 @@
   #board {
     flex: 1;
     width: 100%;
-    max-width: 720px;
+    max-width: var(--container-max);
     display: flex;
     flex-direction: column-reverse;
     justify-content: space-between;
-    gap: 8px;
-    margin: 12px 0;
+    gap: clamp(5px, 1dvh, 12px);
+    margin: clamp(8px, 1.3dvh, 16px) 0;
     min-height: 0;
   }
 
+  /* Grille 3 colonnes (1fr auto 1fr) : centre les 4 pions au pixel près */
   .attempt-row {
     flex: 1;
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 6px 20px;
-    display: flex;
+    border-radius: clamp(11px, 1.6vmin, 16px);
+    padding: 4px clamp(10px, 2.2vw, 24px);
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
     align-items: center;
-    justify-content: space-between;
+    gap: clamp(6px, 1.5vw, 16px);
     box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
     transition: all 0.2s ease;
     min-height: 0;
@@ -272,15 +280,17 @@
   .left-zone {
     display: flex;
     align-items: center;
-    gap: 12px;
-    min-width: 130px;
+    justify-content: flex-start;
+    gap: clamp(6px, 1.2vw, 12px);
+    min-width: 0;
   }
 
   .attempt-num {
-    font-size: 1.05rem;
+    font-size: clamp(0.88rem, 1.8vmin, 1.15rem);
     font-weight: 700;
     color: var(--muted);
-    width: 34px;
+    width: clamp(22px, 2.8vmin, 32px);
+    flex-shrink: 0;
   }
 
   .upcoming .attempt-num {
@@ -289,21 +299,22 @@
 
   .pegs-container {
     display: flex;
-    gap: 32px;
-    margin: 0 auto;
+    gap: clamp(10px, 3.2vmin, 36px);
     align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
   }
 
   .peg-slot {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 5px;
+    gap: clamp(3px, 0.5dvh, 6px);
   }
 
   .color-circle {
-    width: clamp(32px, 4.5vh, 48px);
-    height: clamp(32px, 4.5vh, 48px);
+    width: clamp(26px, 4.6vmin, 56px);
+    height: clamp(26px, 4.6vmin, 56px);
     border-radius: 50%;
     box-shadow: inset 0 -3px 6px rgba(0, 0, 0, 0.18), 0 2px 6px rgba(0, 0, 0, 0.12);
     border: 2px solid rgba(0, 0, 0, 0.12);
@@ -326,11 +337,12 @@
   }
 
   .result-dot {
-    width: 12px;
-    height: 12px;
+    width: clamp(10px, 1.3vmin, 15px);
+    height: clamp(10px, 1.3vmin, 15px);
     border-radius: 50%;
     border: 2px solid #cbd5e1;
     transition: all 0.15s ease;
+    flex-shrink: 0;
   }
 
   .upcoming .result-dot {
@@ -342,17 +354,17 @@
     transform: scale(1.15);
   }
 
-  /* Résultats Facile & Moyen : Vert (2), Jaune (1), Gris (0) */
+  /* Résultats : Vert (2), Jaune (1), Gris (0 en Facile) */
   .res-2 {
     background-color: #22c55e;
     border-color: #16a34a;
-    box-shadow: 0 0 8px rgba(34, 197, 94, 0.45);
+    box-shadow: 0 0 6px rgba(34, 197, 94, 0.45);
   }
 
   .res-1 {
     background-color: #eab308;
     border-color: #ca8a04;
-    box-shadow: 0 0 8px rgba(234, 179, 8, 0.45);
+    box-shadow: 0 0 6px rgba(234, 179, 8, 0.45);
   }
 
   .res-0 {
@@ -365,23 +377,24 @@
     border-color: #e2e8f0;
   }
 
-  /* Résultat mauvais en mode Difficile : Rouge uniquement */
+  /* Résultat absent en mode Difficile et Mastermind : Rouge */
   .res-bad {
     background-color: #ef4444;
     border-color: #dc2626;
-    box-shadow: 0 0 8px rgba(239, 68, 68, 0.45);
+    box-shadow: 0 0 6px rgba(239, 68, 68, 0.45);
   }
 
-  /* Groupes latéraux en mode Difficile : Bons à gauche, Mauvais à droite */
+  /* Groupes latéraux en mode Difficile et Mastermind */
   .side-group {
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    gap: 6px;
-    padding: 5px 10px;
+    gap: clamp(4px, 0.7vmin, 8px);
+    padding: clamp(3px, 0.5vmin, 6px) clamp(7px, 1.1vmin, 12px);
     border-radius: 999px;
     background: #f8fafc;
     border: 1px solid #e2e8f0;
-    min-height: 28px;
+    min-height: clamp(24px, 3vmin, 34px);
+    max-width: 100%;
   }
 
   .upcoming .side-group {
@@ -390,12 +403,12 @@
   }
 
   .side-group .result-dot {
-    width: 13px;
-    height: 13px;
+    width: clamp(9px, 1.3vmin, 14px);
+    height: clamp(9px, 1.3vmin, 14px);
   }
 
   .side-count {
-    font-size: 0.8rem;
+    font-size: clamp(0.75rem, 1.4vmin, 0.92rem);
     font-weight: 700;
     color: var(--muted);
     min-width: 12px;
@@ -414,18 +427,18 @@
     display: flex;
     align-items: center;
     justify-content: flex-end;
-    gap: 10px;
-    min-width: 130px;
+    gap: clamp(6px, 1vw, 10px);
+    min-width: 0;
   }
 
   .draft-actions {
     display: flex;
-    gap: 6px;
+    gap: 5px;
   }
 
   .draft-actions button:not(.primary) {
     padding: 5px 10px;
-    font-size: 0.78rem;
+    font-size: clamp(0.72rem, 1.3vmin, 0.84rem);
     border-radius: 8px;
     border: 1px solid var(--border);
     background: var(--surface);
@@ -435,30 +448,32 @@
 
   .draft-actions button.primary {
     padding: 5px 10px;
-    font-size: 0.78rem;
+    font-size: clamp(0.72rem, 1.3vmin, 0.84rem);
   }
 
   footer {
     width: 100%;
-    max-width: 720px;
+    max-width: var(--container-max);
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 14px;
-    padding: 10px 24px;
+    padding: clamp(7px, 1.2dvh, 12px) clamp(10px, 2vw, 24px);
     display: flex;
     justify-content: space-around;
     align-items: center;
     box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+    flex-shrink: 0;
   }
 
   .palette-item {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 5px;
+    gap: 4px;
     cursor: pointer;
     user-select: none;
     transition: transform 0.12s ease;
+    padding: 2px 6px;
   }
 
   .palette-item:hover {
@@ -470,24 +485,27 @@
   }
 
   .palette-circle {
-    width: 34px;
-    height: 34px;
+    width: clamp(28px, 3.8vmin, 42px);
+    height: clamp(28px, 3.8vmin, 42px);
     border-radius: 50%;
     border: 2px solid rgba(0, 0, 0, 0.12);
   }
 
   .palette-label {
-    font-size: 0.75rem;
+    font-size: clamp(0.68rem, 1.2vmin, 0.8rem);
     color: var(--muted);
     font-weight: 600;
   }
 
   .legend {
     display: flex;
-    gap: 18px;
-    font-size: 0.75rem;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: clamp(10px, 2vw, 20px);
+    font-size: clamp(0.7rem, 1.25vmin, 0.82rem);
     color: var(--muted);
-    margin-top: 6px;
+    margin-top: clamp(4px, 0.7dvh, 8px);
+    flex-shrink: 0;
   }
   .legend span {
     display: flex;
@@ -512,6 +530,8 @@
     z-index: 50;
     opacity: 0;
     transition: opacity 0.25s ease;
+    cursor: pointer;
+    padding: 16px;
   }
 
   #end-overlay.visible {
@@ -523,11 +543,12 @@
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 28px;
-    padding: 48px 72px;
+    padding: clamp(28px, 5dvh, 52px) clamp(28px, 7vw, 76px);
     text-align: center;
     box-shadow: 0 24px 48px rgba(15, 23, 42, 0.14);
     transform: scale(0.94);
     transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    max-width: 92vw;
   }
 
   #end-overlay.visible .end-card {
@@ -535,7 +556,7 @@
   }
 
   .end-card h2 {
-    font-size: clamp(3rem, 7vw, 4.75rem);
+    font-size: clamp(2.4rem, 7vmin, 4.75rem);
     font-weight: 800;
     letter-spacing: -0.02em;
     line-height: 1.1;
@@ -550,7 +571,7 @@
   }
 
   .end-subtitle {
-    font-size: 1.25rem;
+    font-size: clamp(1rem, 2.2vmin, 1.3rem);
     font-weight: 600;
     color: var(--muted);
     margin-top: 10px;
@@ -563,8 +584,8 @@
   .end-pegs {
     display: flex;
     justify-content: center;
-    gap: 16px;
-    margin-top: 24px;
+    gap: 14px;
+    margin-top: 22px;
   }
 
   .end-pegs:empty {
@@ -572,11 +593,146 @@
   }
 
   .end-pegs .mini-peg {
-    width: 44px;
-    height: 44px;
+    width: clamp(36px, 5.5vmin, 48px);
+    height: clamp(36px, 5.5vmin, 48px);
     border-radius: 50%;
     border: 2px solid rgba(0, 0, 0, 0.14);
     box-shadow: inset 0 -3px 6px rgba(0, 0, 0, 0.18);
+  }
+
+  /* Écrans verticaux hauts (moniteurs 24" / 27" en mode portrait : 1080x1920 ou 1440x2560) */
+  @media (orientation: portrait) and (min-width: 768px) {
+    :root {
+      --container-max: min(960px, 92vw);
+    }
+
+    .color-circle {
+      width: clamp(46px, 5.2vw, 66px);
+      height: clamp(46px, 5.2vw, 66px);
+    }
+
+    .pegs-container {
+      gap: clamp(22px, 3.6vw, 42px);
+    }
+
+    .side-group .result-dot,
+    .result-dot {
+      width: 15px;
+      height: 15px;
+    }
+
+    .side-count {
+      font-size: 0.95rem;
+    }
+
+    .palette-circle {
+      width: 44px;
+      height: 44px;
+    }
+
+    .palette-label {
+      font-size: 0.85rem;
+    }
+  }
+
+  /* Téléphones en mode portrait */
+  @media (max-width: 600px) {
+    .attempt-row {
+      padding: 4px 8px;
+      gap: 4px;
+      border-radius: 11px;
+    }
+
+    .attempt-num {
+      width: 20px;
+      font-size: 0.8rem;
+    }
+
+    .pegs-container {
+      gap: 7px;
+    }
+
+    .color-circle {
+      width: clamp(24px, 7vw, 34px);
+      height: clamp(24px, 7vw, 34px);
+    }
+
+    .side-group {
+      padding: 3px 5px;
+      gap: 3px;
+      min-height: 22px;
+    }
+
+    .side-group .result-dot {
+      width: 8px;
+      height: 8px;
+      border-width: 1.5px;
+    }
+
+    .side-count {
+      font-size: 0.7rem;
+      min-width: 9px;
+    }
+
+    .draft-actions {
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .draft-actions button:not(.primary),
+    .draft-actions button.primary {
+      padding: 3px 6px;
+      font-size: 0.66rem;
+    }
+
+    .palette-item {
+      padding: 2px 2px;
+    }
+  }
+
+  /* Téléphones en mode paysage (hauteur réduite) */
+  @media (max-height: 520px) {
+    body {
+      padding: 6px 12px;
+    }
+
+    #board {
+      margin: 5px 0;
+      gap: 4px;
+    }
+
+    .attempt-row {
+      padding: 2px 12px;
+      border-radius: 9px;
+    }
+
+    .peg-slot {
+      flex-direction: row;
+      gap: 4px;
+    }
+
+    .color-circle {
+      width: 22px;
+      height: 22px;
+    }
+
+    footer {
+      padding: 4px 12px;
+    }
+
+    .palette-item {
+      flex-direction: row;
+      gap: 6px;
+    }
+
+    .palette-circle {
+      width: 20px;
+      height: 20px;
+    }
+
+    .legend {
+      display: none;
+    }
   }
 </style>
 </head>
@@ -622,7 +778,7 @@
     <span><i id="legend-absent-dot" style="background:#cbd5e1; border:1px solid #94a3b8"></i> Absente</span>
   </div>
 
-  <div id="end-overlay">
+  <div id="end-overlay" title="Cliquer pour fermer" onclick="effacerPlateau()">
     <div class="end-card" id="end-card">
       <h2 id="end-title">Réussi!</h2>
       <p class="end-subtitle" id="end-subtitle"></p>
@@ -632,8 +788,9 @@
 
 <script>
   const MAX_ESSAIS = 8;
-  const DELAI_REINITIALISATION = 2000;
-  const NIVEAUX_DIFFICULTE = ['Facile', 'Moyen', 'Difficile'];
+  const DELAI_REINITIALISATION = 5000;
+  // 1 = Facile (Vert), 2 = Difficile (Rouge), 3 = Mastermind (Mauve)
+  const NIVEAUX_DIFFICULTE = ['Facile', 'Difficile', 'Mastermind'];
 
   // Correspondance directe avec l'enum C++ : 0 = Bleu, 1 = Vert, 2 = Rouge, 3 = Jaune, 4 = Blanc, 5 = Noir
   const COULEURS = {
@@ -647,6 +804,8 @@
 
   let essais = JSON.parse(localStorage.getItem('mastermind_essais') || '[]');
   let difficulte = localStorage.getItem('mastermind_difficulte') || 'Facile';
+  if (!NIVEAUX_DIFFICULTE.includes(difficulte)) difficulte = 'Facile';
+  let combinaisonSecrete = JSON.parse(localStorage.getItem('mastermind_win') || '[]');
   let brouillonCouleurs = [];
   let brouillonResultats = [0, 0, 0, 0];
   let bufferBLE = "";
@@ -654,8 +813,9 @@
   let resetTimer = null;
   let bleConnecte = false;
   let usbConnecte = false;
+  let derniereTrameRecue = "";
+  let dernierTimestampEssai = 0;
 
-  // Gestion du menu engrenage
   function toggleSettingsMenu(event) {
     event.stopPropagation();
     const menu = document.getElementById('settings-menu');
@@ -698,18 +858,24 @@
   renderBoard();
   verifierFinPartie();
 
-  function estDifficile() {
-    return difficulte === 'Difficile';
+  // Mastermind = niveau 3 (uniquement vert et rouge, sans ordre)
+  function estMastermind() {
+    return difficulte === 'Mastermind';
+  }
+
+  // Difficile (niveau 2) et Mastermind (niveau 3) masquent l'ordre des indices
+  function estSansOrdre() {
+    return difficulte === 'Difficile' || difficulte === 'Mastermind';
   }
 
   function definirDifficulte(valeur) {
     const normalise = valeur.trim().toLowerCase();
     if (normalise.startsWith('f') || normalise === '1') {
       difficulte = 'Facile';
-    } else if (normalise.startsWith('m') || normalise === '2') {
-      difficulte = 'Moyen';
-    } else if (normalise.startsWith('d') || normalise === '3') {
+    } else if (normalise.startsWith('d') || normalise === '2') {
       difficulte = 'Difficile';
+    } else if (normalise.startsWith('m') || normalise === '3') {
+      difficulte = 'Mastermind';
     } else {
       return;
     }
@@ -731,11 +897,13 @@
     badge.textContent = difficulte;
     badge.className = `difficulty-badge diff-${difficulte.toLowerCase()}`;
 
+    // Jaune présent en Facile et Difficile, masqué en Mastermind
     const legendYellow = document.getElementById('legend-yellow');
-    legendYellow.style.display = estDifficile() ? 'none' : 'flex';
+    legendYellow.style.display = estMastermind() ? 'none' : 'flex';
 
+    // Absent : Gris en Facile, Rouge en Difficile et Mastermind
     const legendAbsentDot = document.getElementById('legend-absent-dot');
-    if (estDifficile()) {
+    if (estSansOrdre()) {
       legendAbsentDot.style.background = '#ef4444';
       legendAbsentDot.style.borderColor = '#dc2626';
     } else {
@@ -765,7 +933,7 @@
   }
 
   function cyclerFeedback(index) {
-    if (estDifficile()) {
+    if (estMastermind()) {
       brouillonResultats[index] = brouillonResultats[index] === 2 ? 0 : 2;
     } else {
       brouillonResultats[index] = (brouillonResultats[index] + 1) % 3;
@@ -773,10 +941,19 @@
     renderBoard();
   }
 
-  function cyclerNbBonnesDifficile() {
-    const nbBonnesActuelles = brouillonResultats.filter(r => r === 2).length;
-    const prochain = (nbBonnesActuelles + 1) % 5;
-    brouillonResultats = Array.from({ length: 4 }, (_, i) => (i < prochain ? 2 : 0));
+  function cyclerGroupeLateral() {
+    if (estMastermind()) {
+      const nbBonnes = brouillonResultats.filter(r => r === 2).length;
+      const prochain = (nbBonnes + 1) % 5;
+      brouillonResultats = Array.from({ length: 4 }, (_, i) => (i < prochain ? 2 : 0));
+    } else {
+      const idx = brouillonResultats.findIndex(r => r !== 2);
+      if (idx === -1) {
+        brouillonResultats = [0, 0, 0, 0];
+      } else {
+        brouillonResultats[idx] = (brouillonResultats[idx] + 1) % 3;
+      }
+    }
     renderBoard();
   }
 
@@ -805,15 +982,56 @@
   });
 
   function traiterTrame(ligne) {
-    const parts = ligne.trim().split(',');
+    const clean = ligne.replace(/\r/g, '').trim();
+    if (!clean) return;
+    const parts = clean.split(',');
+    const cmd = parts[0].trim().toUpperCase();
 
-    if (parts[0] === 'DIFF' && parts[1]) {
+    if (cmd === 'RESET') {
+      effacerPlateau();
+      return;
+    }
+
+    if (cmd === 'DIFF' && parts[1]) {
       definirDifficulte(parts[1]);
       return;
     }
 
-    if (parts[0] !== 'ESSAI' || parts.length < 10) return;
+    if (cmd === 'WIN' && parts.length >= 5) {
+      combinaisonSecrete = [
+        parts[1].trim(),
+        parts[2].trim(),
+        parts[3].trim(),
+        parts[4].trim()
+      ];
+      localStorage.setItem('mastermind_win', JSON.stringify(combinaisonSecrete));
+
+      const overlay = document.getElementById('end-overlay');
+      const card = document.getElementById('end-card');
+      if (overlay.classList.contains('visible') && card.classList.contains('lose')) {
+        document.getElementById('end-subtitle').textContent = 'La combinaison était :';
+        const pegs = document.getElementById('end-pegs');
+        pegs.innerHTML = '';
+        combinaisonSecrete.forEach(code => {
+          const dot = document.createElement('div');
+          dot.className = 'mini-peg';
+          dot.style = COULEURS[code]?.style || 'background:#64748b';
+          pegs.appendChild(dot);
+        });
+      }
+      return;
+    }
+
+    if (cmd !== 'ESSAI' || parts.length < 10) return;
     if (partieTerminee()) return;
+
+    const maintenant = Date.now();
+    if (essais.some(e => String(e.num) === String(parts[1])) ||
+        (clean === derniereTrameRecue && maintenant - dernierTimestampEssai < 800)) {
+      return;
+    }
+    derniereTrameRecue = clean;
+    dernierTimestampEssai = maintenant;
 
     if (parts[10]) {
       definirDifficulte(parts[10]);
@@ -839,7 +1057,7 @@
     if (aGagne) {
       afficherFin('win', essaiVersCouleurs(dernier), essais.length);
     } else if (essais.length >= MAX_ESSAIS) {
-      afficherFin('lose', [], MAX_ESSAIS);
+      afficherFin('lose', combinaisonSecrete, MAX_ESSAIS);
     }
   }
 
@@ -847,7 +1065,7 @@
     return essai.couleurs.map(c => c.trim());
   }
 
-  function afficherFin(type, couleursGagnantes, nbEssais) {
+  function afficherFin(type, couleursAffichees, nbEssais) {
     const overlay = document.getElementById('end-overlay');
     const card = document.getElementById('end-card');
     const title = document.getElementById('end-title');
@@ -860,15 +1078,20 @@
     if (type === 'win') {
       title.textContent = 'Réussi!';
       subtitle.textContent = nbEssais === 1 ? 'En 1 essai' : `En ${nbEssais} essais`;
-      couleursGagnantes.forEach(code => {
+    } else {
+      title.textContent = 'Réessayez!';
+      subtitle.textContent = (couleursAffichees && couleursAffichees.length === 4)
+        ? 'La combinaison était :'
+        : '';
+    }
+
+    if (couleursAffichees && couleursAffichees.length === 4) {
+      couleursAffichees.forEach(code => {
         const dot = document.createElement('div');
         dot.className = 'mini-peg';
         dot.style = COULEURS[code]?.style || 'background:#64748b';
         pegs.appendChild(dot);
       });
-    } else {
-      title.textContent = 'Réessayez!';
-      subtitle.textContent = '';
     }
 
     overlay.style.display = 'flex';
@@ -890,25 +1113,31 @@
     }, 250);
   }
 
-  function construireGroupesDifficile(nbBonnes, nbMauvaises, interactif = false) {
+  function construireGroupesSansOrdre(resultatsBruts, interactif = false) {
+    const nbVerts = resultatsBruts.filter(r => r === 2).length;
+    const nbJaunes = estMastermind() ? 0 : resultatsBruts.filter(r => r === 1).length;
+    const nbPresents = nbVerts + nbJaunes;
+    const nbRouges = 4 - nbPresents;
+
     const clickAttr = interactif
-      ? `style="cursor:pointer" title="Cliquer pour ajuster le nombre de bonnes" onclick="cyclerNbBonnesDifficile()"`
+      ? `style="cursor:pointer" title="Cliquer pour ajuster les indices" onclick="cyclerGroupeLateral()"`
       : '';
 
-    const dotsBonnes = Array.from({ length: nbBonnes }, () => `<div class="result-dot res-2"></div>`).join('');
-    const dotsMauvaises = Array.from({ length: nbMauvaises }, () => `<div class="result-dot res-bad"></div>`).join('');
+    const dotsVerts = Array.from({ length: nbVerts }, () => `<div class="result-dot res-2"></div>`).join('');
+    const dotsJaunes = Array.from({ length: nbJaunes }, () => `<div class="result-dot res-1"></div>`).join('');
+    const dotsRouges = Array.from({ length: nbRouges }, () => `<div class="result-dot res-bad"></div>`).join('');
 
     const gauche = `
-      <div class="side-group good" ${clickAttr} title="${nbBonnes} bonne(s)">
-        <span class="side-count">${nbBonnes}</span>
-        ${dotsBonnes}
+      <div class="side-group good" ${clickAttr} title="${nbVerts} bien placée(s)${nbJaunes > 0 ? ', ' + nbJaunes + ' mal placée(s)' : ''}">
+        <span class="side-count">${nbPresents}</span>
+        ${dotsVerts}${dotsJaunes}
       </div>
     `;
 
     const droite = `
-      <div class="side-group bad" ${clickAttr} title="${nbMauvaises} pas bonne(s)">
-        ${dotsMauvaises}
-        <span class="side-count">${nbMauvaises}</span>
+      <div class="side-group bad" ${clickAttr} title="${nbRouges} absente(s)">
+        ${dotsRouges}
+        <span class="side-count">${nbRouges}</span>
       </div>
     `;
 
@@ -918,7 +1147,7 @@
   function renderBoard() {
     const board = document.getElementById('board');
     board.innerHTML = '';
-    const modeDifficile = estDifficile();
+    const masquerOrdre = estSansOrdre();
 
     for (let index = 0; index < MAX_ESSAIS; index++) {
       const row = document.createElement('div');
@@ -926,9 +1155,8 @@
       const estBrouillon = (index === essais.length && brouillonCouleurs.length > 0 && !partieTerminee());
 
       if (essai) {
-        const nbBonnes = essai.resultats.filter(r => r === 2).length;
-        const nbMauvaises = 4 - nbBonnes;
-        const estGagnant = nbBonnes === 4;
+        const nbVerts = essai.resultats.filter(r => r === 2).length;
+        const estGagnant = nbVerts === 4;
         row.className = `attempt-row ${estGagnant ? 'winning-row' : ''}`;
 
         let slotsHTML = '';
@@ -940,12 +1168,12 @@
           slotsHTML += `
             <div class="peg-slot">
               <div class="color-circle" style="${cStyle}"></div>
-              ${modeDifficile ? '' : `<div class="result-dot res-${res}"></div>`}
+              ${masquerOrdre ? '' : `<div class="result-dot res-${res}"></div>`}
             </div>
           `;
         }
 
-        const groupes = modeDifficile ? construireGroupesDifficile(nbBonnes, nbMauvaises, false) : { gauche: '', droite: '' };
+        const groupes = masquerOrdre ? construireGroupesSansOrdre(essai.resultats, false) : { gauche: '', droite: '' };
 
         row.innerHTML = `
           <div class="left-zone">
@@ -957,31 +1185,29 @@
         `;
       } else if (estBrouillon) {
         row.className = 'attempt-row draft';
-        const nbBonnes = brouillonResultats.filter(r => r === 2).length;
-        const nbMauvaises = 4 - nbBonnes;
 
         let slotsHTML = '';
         for (let i = 0; i < 4; i++) {
           const code = brouillonCouleurs[i];
-          const res = modeDifficile && brouillonResultats[i] === 1 ? 0 : brouillonResultats[i];
+          const res = brouillonResultats[i];
           if (code) {
             slotsHTML += `
               <div class="peg-slot">
                 <div class="color-circle" style="${COULEURS[code].style}" title="Cliquer pour retirer" onclick="retirerCouleurManuelle(${i})"></div>
-                ${modeDifficile ? '' : `<div class="result-dot res-${res}" title="Cliquer pour changer le résultat" onclick="cyclerFeedback(${i})"></div>`}
+                ${masquerOrdre ? '' : `<div class="result-dot res-${res}" title="Cliquer pour changer le résultat" onclick="cyclerFeedback(${i})"></div>`}
               </div>
             `;
           } else {
             slotsHTML += `
               <div class="peg-slot">
                 <div class="color-circle empty-slot"></div>
-                ${modeDifficile ? '' : `<div class="result-dot res-0" style="opacity:0.4"></div>`}
+                ${masquerOrdre ? '' : `<div class="result-dot res-0" style="opacity:0.4"></div>`}
               </div>
             `;
           }
         }
 
-        const groupesDraft = modeDifficile ? construireGroupesDifficile(nbBonnes, nbMauvaises, true) : { gauche: '', droite: '' };
+        const groupesDraft = masquerOrdre ? construireGroupesSansOrdre(brouillonResultats, true) : { gauche: '', droite: '' };
 
         row.innerHTML = `
           <div class="left-zone">
@@ -1004,7 +1230,7 @@
           slotsHTML += `
             <div class="peg-slot">
               <div class="color-circle empty-slot"></div>
-              ${modeDifficile ? '' : `<div class="result-dot res-0"></div>`}
+              ${masquerOrdre ? '' : `<div class="result-dot res-0"></div>`}
             </div>
           `;
         }
@@ -1038,7 +1264,7 @@
       const characteristic = await service.getCharacteristic(CHAR_UUID);
 
       await characteristic.startNotifications();
-      characteristic.addEventListener('characteristicvaluechanged', (event) => {
+      characteristic.oncharacteristicvaluechanged = (event) => {
         const chunk = new TextDecoder().decode(event.target.value);
         bufferBLE += chunk;
         if (bufferBLE.includes('\n')) {
@@ -1046,7 +1272,7 @@
           bufferBLE = lignes.pop();
           lignes.forEach(traiterTrame);
         }
-      });
+      };
 
       bleConnecte = true;
       majIndicateurConnexion();
@@ -1105,8 +1331,8 @@
     if (partieTerminee()) return;
     const codes = Object.keys(COULEURS);
     const c = Array.from({length: 4}, () => codes[Math.floor(Math.random() * codes.length)]);
-    let r = Array.from({length: 4}, () => estDifficile() ? (Math.random() < 0.5 ? 2 : 0) : Math.floor(Math.random() * 3));
-    if (r.every(val => val === 2)) r[0] = estDifficile() ? 0 : 1;
+    let r = Array.from({length: 4}, () => estMastermind() ? (Math.random() < 0.5 ? 2 : 0) : Math.floor(Math.random() * 3));
+    if (r.every(val => val === 2)) r[0] = estMastermind() ? 0 : 1;
     traiterTrame(`ESSAI,${essais.length + 1},${c.join(',')},${r.join(',')}`);
   }
 
@@ -1120,9 +1346,11 @@
   function testerDefaite() {
     effacerPlateau();
     const codes = Object.keys(COULEURS);
+    const secret = Array.from({length: 4}, () => codes[Math.floor(Math.random() * codes.length)]);
+    traiterTrame(`WIN,${secret.join(',')}`);
     for (let i = 1; i <= MAX_ESSAIS; i++) {
       const c = Array.from({length: 4}, () => codes[Math.floor(Math.random() * codes.length)]);
-      const r = estDifficile() ? [2, 0, 2, 0] : [1, 0, 1, 0];
+      const r = estMastermind() ? [2, 0, 2, 0] : [2, 2, 1, 1];
       traiterTrame(`ESSAI,${i},${c.join(',')},${r.join(',')}`);
     }
   }
@@ -1130,7 +1358,10 @@
   function effacerPlateau() {
     clearTimeout(resetTimer);
     essais = [];
+    combinaisonSecrete = [];
+    derniereTrameRecue = "";
     localStorage.removeItem('mastermind_essais');
+    localStorage.removeItem('mastermind_win');
     fermerModal();
     annulerBrouillon();
   }
