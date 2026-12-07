@@ -85,11 +85,11 @@ const float SEUIL_ECART_MIN = 0.08;
 const float SEUIL_ECART_BLANC = 0.12;
 
 // Ratios du modele d'origine.
-const float SEUIL_R_SUR_C = 0.29;       // rouge faible sous ce ratio
+const float SEUIL_R_SUR_C = 0.32;       // rouge faible sous ce ratio
 const float SEUIL_B_MOINS_G = 0.05;     // bleu : b/c - g/c
 const float SEUIL_G_MOINS_B = 0.05;     // vert / jaune : g/c - b/c
-const float SEUIL_B_SUR_C_ROSE = 0.27;  // rose / magenta : b/c au-dessus
-const float SEUIL_G_SUR_R_JAUNE = 0.8;  // jaune : g/r au-dessus
+const float SEUIL_B_SUR_C_ROSE = 0.30;  // rose / magenta : b/c au-dessus
+const float SEUIL_G_SUR_R_JAUNE = 0.78;  // jaune : g/r au-dessus
 
 // Rouge : r/c - g/c au-dessus de ce seuil.
 const float SEUIL_R_MOINS_G = 0.05;
@@ -102,7 +102,11 @@ const uint32_t INTERVALLE_MS = 1000;
 bool veille = false;
 bool victoire = false;
 
-
+uint32_t frequence1 = 700;
+uint32_t frequence2 = 850;
+uint32_t frequence3 = 1000;
+uint32_t frequence4 = 1150;
+uint64_t duree = 150;
 
 
 void detecterMain(){
@@ -121,6 +125,15 @@ void detecterMain(){
 }
 
 int DanseVictoire() {
+  AX_BuzzerON(frequence1, duree);
+  delay(300);
+  AX_BuzzerON(frequence2, duree);
+  delay(300);
+  AX_BuzzerON(frequence3, duree);
+  delay(300);
+  AX_BuzzerON(frequence4, duree);
+  AX_BuzzerOFF();
+  delay(300);
   Serial.println("victoire");
   int32_t delta_gauche = 0;
   MOTOR_SetSpeed(RIGHT,-0.25);
@@ -135,6 +148,15 @@ int DanseVictoire() {
   return 1;
 }
 int DanseDefaite() {
+  AX_BuzzerON(frequence4, duree);
+  delay(300);
+  AX_BuzzerON(frequence3, duree);
+  delay(300);
+  AX_BuzzerON(frequence2, duree);
+  delay(300);
+  AX_BuzzerON(frequence1, duree);
+  AX_BuzzerOFF();
+  delay(300);
   Serial.println("defaite");
   int32_t delta_gauche = 0;
   MOTOR_SetSpeed(RIGHT,-0.25);
@@ -368,9 +390,9 @@ void EcrireMenu(){
   lcd.write(FLECHE);
   lcd.print("FACILE");
   lcd.setCursor(1,2);
-  lcd.print("MOYEN");
-  lcd.setCursor(1,3);
   lcd.print("DIFFICILE");
+  lcd.setCursor(1,3);
+  lcd.print("MASTERMIND");
   lcd.home();
 }
 
@@ -411,14 +433,14 @@ void Confirmation(int ligne) {
     menu_actif = 0;
     break;
     case 2:
-    lcd.setCursor(6,2);
+    lcd.setCursor(10,2);
     lcd.write(byte(0));
     delay(1500);
     lcd.clear();
     menu_actif = 0;
     break;
     case 3:
-    lcd.setCursor(10,3);
+    lcd.setCursor(11,3);
     lcd.write(byte(0));
     delay(1500);
     lcd.clear();
@@ -568,6 +590,7 @@ if(position == 1)
   Serial.println("facile");
   Serial2.println("DIFF,Facile");
   GenererCombinaison(1);
+  Serial2.println("RESET");
   Serial2.println("WIN," + String(combinaison[0]) +","+ String(combinaison[1]) +","+ String(combinaison[2]) +","+ String(combinaison[3]));
   
   while(essais < 8)
@@ -689,6 +712,7 @@ if(position == 1)
     DanseVictoire();
     delay(1500);
     Serial1.println("OFF");
+    Serial2.println("RESET");
     softwareReset();
   }
   lecture = lecture + 1;
@@ -711,14 +735,16 @@ if(position == 1)
   DanseDefaite();
   delay(1500);
   Serial1.println("OFF");
+  Serial2.println("RESET");
   softwareReset();
 }
 
 if(position == 2)
 {
-  Serial.println("moyen");
-  Serial2.println("DIFF,Moyen");
+  Serial.println("DIFFICILE");
+  Serial2.println("DIFF,Difficile");
   GenererCombinaison(2);
+  Serial2.println("RESET");
   Serial2.println("WIN," + String(combinaison[0]) +","+ String(combinaison[1]) +","+ String(combinaison[2]) +","+ String(combinaison[3]));
  
 while (essais < 8)
@@ -815,68 +841,11 @@ while (essais < 8)
   {
     del[j] = 0;
   }
-
-  /*else if(couleursStables[0] == combinaison[0])
-  {
-    del[0] = 2;
-  }
-  
-
-  else if(couleursStables[0] == combinaison[1] ||couleursStables[0] == combinaison[2] || couleursStables[0] == combinaison[3])
-  {
-    del[0]= 1;
-  }
-  else 
-  {
-    del[0] = 0;
-  }
-
-  if(couleursStables[1] == combinaison[1])
-  {
-    del[1] = 2;
-  }
-
-  else if(couleursStables[1] == combinaison[0] ||couleursStables[1] == combinaison[2] || couleursStables[1] == combinaison[3])
-  {
-    del[1] = 1;
-  }
-  else 
-  {
-    del[1] = 0;
-  }
-
-  if(couleursStables[2] == combinaison[2])
-  {
-    del[2] = 2;
-  }
-
-  else if(couleursStables[2] == combinaison[1] ||couleursStables[2] == combinaison[0] || couleursStables[2] == combinaison[3])
-  {
-    del[2] = 1;
-  }
-  else 
-  {
-    del[2] = 0;
-  }
-
-  if(couleursStables[3] == combinaison[3])
-  {
-    del[3] = 2;
-  }
-
-  else if(couleursStables[3] == combinaison[1] ||couleursStables[3] == combinaison[2] || couleursStables[3] == combinaison[0])
-  {
-    del[3] = 1;
-  }
-  else 
-  {
-    del[3] = 0;
-  }*/
-  
+ 
   if (couleursStables[0] == combinaison[0] && couleursStables[1] == combinaison[1] && couleursStables[2] == combinaison[2]
      && couleursStables[3] == combinaison[3])
   {
-    Serial2.println("DIFF, Moyen");
+    Serial2.println("DIFF, Difficile");
     Serial1.println("DEL," + String(del[0]) +","+ String(del[1]) +","+ String(del[2]) +","+ String(del[3]));
     String trame = "ESSAI," + String(essais) + "," + String (couleursStables[0]) +","+ String (couleursStables[1])
      +","+ String (couleursStables[2]) +","+ String (couleursStables[3]) +","+ String (del[0]) +","+ String (del[1]) +","+
@@ -889,11 +858,12 @@ while (essais < 8)
     Serial2.println (trame);
     delay(1500);
     Serial1.println("OFF");
+    Serial2.println("RESET");
     softwareReset();
   }
   lecture = lecture + 1;
 }
-Serial2.println("DIFF, Moyen");
+Serial2.println("DIFF, Difficile");
 Serial1.println("DEL," + String(del[0]) +","+ String(del[1]) +","+ String(del[2]) +","+ String(del[3]));
 String trame = "ESSAI," + String(essais) + "," + String (couleursStables[0]) +","+ String (couleursStables[1])
  +","+ String (couleursStables[2]) +","+ String (couleursStables[3]) +","+ String (del[0]) +","+ String (del[1]) +","+
@@ -911,15 +881,17 @@ Serial2.println("WIN," + String(combinaison[0]) +","+ String(combinaison[1]) +",
   DanseDefaite();
   delay(1500);
   Serial1.println("OFF");
+  Serial2.println("RESET");
   softwareReset();
 }
 
 
 if(position == 3)
 {
-  Serial.println("difficile");
-  Serial2.println("DIFF,Difficile");
+  Serial.println("MASTERMIND");
+  Serial2.println("DIFF,Mastermind");
   GenererCombinaison(3);
+  Serial2.println("RESET");
   Serial2.println("WIN," + String(combinaison[0]) +","+ String(combinaison[1]) +","+ String(combinaison[2]) +","+ String(combinaison[3]));
   // generer combinaisons difficile aleatoire toutes les combinaisons sont possibles mais moins de feedback
 
@@ -998,7 +970,7 @@ if(position == 3)
   if (couleursStables[0] == combinaison[0] && couleursStables[1] == combinaison[1] && couleursStables[2] == combinaison[2] 
     && couleursStables[3]== combinaison[3])
   {
-    Serial2.println("DIFF, Difficile");
+    Serial2.println("DIFF, Mastermind");
     Serial1.println("DEL," + String(del[0]) +","+ String(del[1]) +","+ String(del[2]) +","+ String(del[3]));
     String trame = "ESSAI," + String(essais) + "," + String (couleursStables[0]) +","+ String (couleursStables[1])
     +","+ String (couleursStables[2]) +","+ String (couleursStables[3]) +","+ String (del[0]) +","+ String (del[1]) +","+
@@ -1011,12 +983,12 @@ if(position == 3)
     DanseVictoire();
     delay(1500);
     Serial1.println("OFF");
+    Serial2.println("RESET");
     softwareReset();
-
   }
   lecture = lecture + 1;
 }
-Serial2.println("DIFF, Difficile");
+Serial2.println("DIFF, Mastermind");
 Serial1.println("DEL," + String(del[0]) +","+ String(del[1]) +","+ String(del[2]) +","+ String(del[3]));
 String trame = "ESSAI," + String(essais) + "," + String (couleursStables[0]) +","+ String (couleursStables[1])
  +","+ String (couleursStables[2]) +","+ String (couleursStables[3]) +","+ String (del[0]) +","+ String (del[1]) +","+
@@ -1033,6 +1005,7 @@ String trame = "ESSAI," + String(essais) + "," + String (couleursStables[0]) +",
   DanseDefaite();
   delay(1500);
 Serial1.println("OFF");
+Serial2.println("RESET");
 softwareReset();
 }
 }
