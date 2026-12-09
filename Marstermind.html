@@ -1,0 +1,1729 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Marstermind — Mission Décodage</title>
+<style>
+  :root {
+    /* Palette Atmosphère & Surface Martienne (tons sable/ocre chauds) */
+    --bg-top: #f6e6d8;
+    --bg-bottom: #e7c3a8;
+    --surface: #f9e8d9;
+    --surface-solid: #f8e8da;
+    --surface-muted: rgba(242, 217, 196, 0.58);
+    --border: #d8ac8c;
+    --border-soft: rgba(204, 152, 116, 0.45);
+    --text: #2a140d;
+    --muted: #7a4b38;
+    --mars-accent: #d94e28;
+    --mars-accent-dark: #b33817;
+    --container-max: min(900px, 94vw);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: "Trebuchet MS", "Segoe UI", Roboto, -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+
+  body {
+    position: relative;
+    background: linear-gradient(180deg, var(--bg-top) 0%, #f1d5be 55%, var(--bg-bottom) 100%);
+    color: var(--text);
+    height: 100vh;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+    padding: clamp(8px, 1.6dvh, 18px) clamp(10px, 2.5vw, 24px);
+    overflow: hidden;
+  }
+
+  /* Animations légères (uniquement transform et opacity = 60 FPS garantis) */
+  @keyframes pegPopIn {
+    0% {
+      opacity: 0;
+      transform: scale(0.4) translateY(6px);
+    }
+    70% {
+      opacity: 1;
+      transform: scale(1.1) translateY(-1px);
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+    }
+  }
+
+  @keyframes dotReveal {
+    0% {
+      opacity: 0;
+      transform: scale(0.2);
+    }
+    80% {
+      opacity: 1;
+      transform: scale(1.2);
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  @keyframes rowFlash {
+    0% {
+      transform: scale(1.01);
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
+
+  @keyframes badgePulse {
+    0%, 100% { opacity: 0.78; }
+    50% { opacity: 1; }
+  }
+
+  /* Décor de fond martien statique (zéro coût CPU/GPU) */
+  .mars-backdrop {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+  }
+
+  .mars-backdrop svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  header {
+    position: relative;
+    z-index: 30;
+    width: 100%;
+    max-width: var(--container-max);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
+  #board, footer, .legend {
+    position: relative;
+    z-index: 1;
+  }
+
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: clamp(8px, 1.5vw, 14px);
+    min-width: 0;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: clamp(8px, 1.2vw, 12px);
+  }
+
+  .mars-emblem {
+    width: clamp(28px, 3.6vmin, 40px);
+    height: clamp(28px, 3.6vmin, 40px);
+    flex-shrink: 0;
+    transition: transform 0.3s ease;
+  }
+
+  .brand:hover .mars-emblem {
+    transform: rotate(15deg) scale(1.06);
+  }
+
+  .title-stack {
+    display: flex;
+    flex-direction: column;
+  }
+
+  h1 {
+    font-size: clamp(1.05rem, 2.4vmin, 1.5rem);
+    font-weight: 900;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text);
+    line-height: 1.05;
+  }
+
+  h1 span {
+    color: var(--mars-accent);
+  }
+
+  .mission-tag {
+    font-size: clamp(0.6rem, 1vmin, 0.72rem);
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-top: 1px;
+  }
+
+  .difficulty-badge {
+    padding: clamp(4px, 0.65vmin, 7px) clamp(11px, 1.6vmin, 16px);
+    border-radius: 999px;
+    font-size: clamp(0.72rem, 1.4vmin, 0.86rem);
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    user-select: none;
+    border: 1.5px solid transparent;
+    transition: transform 0.15s ease;
+    white-space: nowrap;
+  }
+
+  .difficulty-badge:hover {
+    transform: translateY(-1px) scale(1.03);
+  }
+
+  .difficulty-badge:active {
+    transform: scale(0.96);
+  }
+
+  /* Facile : Vert */
+  .diff-facile {
+    background: #dcfce7;
+    color: #15803d;
+    border-color: #4ade80;
+  }
+
+  /* Difficile : Rouge Mars */
+  .diff-difficile {
+    background: #fee2e2;
+    color: #b91c1c;
+    border-color: #f87171;
+  }
+
+  /* Mastermind : Mauve cosmique */
+  .diff-mastermind {
+    background: #f3e8ff;
+    color: #7e22ce;
+    border-color: #c084fc;
+  }
+
+  /* Menu engrenage */
+  .settings-wrapper {
+    position: relative;
+  }
+
+  .gear-btn {
+    position: relative;
+    width: clamp(36px, 4.2vmin, 44px);
+    height: clamp(36px, 4.2vmin, 44px);
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--surface);
+    color: var(--muted);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease;
+  }
+
+  .gear-btn:hover {
+    color: var(--mars-accent);
+    border-color: var(--mars-accent);
+  }
+
+  .gear-btn svg {
+    width: 20px;
+    height: 20px;
+    transition: transform 0.25s ease;
+  }
+
+  .gear-btn.active svg {
+    transform: rotate(75deg);
+    color: var(--mars-accent);
+  }
+
+  .status-dot {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: #22c55e;
+    border: 2px solid var(--surface-solid);
+    display: none;
+  }
+
+  .gear-btn.has-connection .status-dot {
+    display: block;
+  }
+
+  .settings-menu {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    width: 240px;
+    background: var(--surface-solid);
+    border: 1.5px solid var(--border);
+    border-radius: 16px;
+    padding: 7px;
+    box-shadow: 0 10px 24px rgba(42, 20, 13, 0.16);
+    display: none;
+    flex-direction: column;
+    gap: 2px;
+    z-index: 40;
+  }
+
+  .settings-menu.open {
+    display: flex;
+  }
+
+  .menu-section-label {
+    font-size: 0.68rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    padding: 6px 10px 3px;
+  }
+
+  .settings-menu button {
+    width: 100%;
+    text-align: left;
+    background: transparent;
+    color: var(--text);
+    border: none;
+    padding: 9px 10px;
+    border-radius: 9px;
+    font-size: 0.86rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.12s ease;
+  }
+
+  .settings-menu button:hover {
+    background: rgba(217, 78, 40, 0.12);
+  }
+
+  .settings-menu button.connected {
+    color: #15803d;
+    background: #dcfce7;
+    font-weight: 700;
+  }
+
+  .settings-menu button.danger {
+    color: #dc2626;
+  }
+
+  .settings-menu button.danger:hover {
+    background: #fee2e2;
+  }
+
+  .menu-divider {
+    height: 1px;
+    background: var(--border-soft);
+    margin: 4px 6px;
+  }
+
+  button.primary {
+    background: var(--mars-accent);
+    color: #ffffff;
+    border: 1px solid var(--mars-accent-dark);
+    font-weight: 700;
+    border-radius: 9px;
+    cursor: pointer;
+  }
+
+  button.primary:hover {
+    background: var(--mars-accent-dark);
+  }
+
+  /* Plateau fixe de 8 essais (du bas vers le haut) */
+  #board {
+    flex: 1;
+    width: 100%;
+    max-width: var(--container-max);
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: space-between;
+    gap: clamp(4px, 0.9dvh, 11px);
+    margin: clamp(6px, 1.1dvh, 14px) 0;
+    min-height: 0;
+  }
+
+  /* Grille 3 colonnes (1fr auto 1fr) : centre les 4 pions au pixel près */
+  .attempt-row {
+    flex: 1;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: clamp(12px, 1.7vmin, 18px);
+    padding: 3px clamp(10px, 2.2vw, 24px);
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: clamp(6px, 1.5vw, 16px);
+    min-height: 0;
+  }
+
+  .attempt-row.newly-added {
+    animation: rowFlash 0.35s ease-out;
+  }
+
+  .attempt-row.upcoming {
+    background: var(--surface-muted);
+    border-color: var(--border-soft);
+  }
+
+  /* Prochaine rangée prête à recevoir un essai */
+  .attempt-row.next-up {
+    background: rgba(249, 232, 217, 0.85);
+    border-color: var(--mars-accent);
+  }
+
+  .attempt-row.draft {
+    border: 2px dashed var(--mars-accent);
+    background: #fcede0;
+  }
+
+  .attempt-row.winning-row {
+    border: 2px solid #16a34a;
+    background: #dcfce7;
+  }
+
+  .left-zone {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: clamp(6px, 1.2vw, 12px);
+    min-width: 0;
+  }
+
+  .attempt-num {
+    font-size: clamp(0.85rem, 1.75vmin, 1.12rem);
+    font-weight: 800;
+    color: var(--mars-accent-dark);
+    background: rgba(217, 78, 40, 0.12);
+    border-radius: 8px;
+    padding: 2px 0;
+    text-align: center;
+    width: clamp(26px, 3.2vmin, 36px);
+    flex-shrink: 0;
+  }
+
+  .upcoming .attempt-num {
+    color: var(--muted);
+    background: rgba(122, 75, 56, 0.09);
+  }
+
+  .next-up .attempt-num {
+    color: #ffffff;
+    background: var(--mars-accent);
+    animation: badgePulse 2s ease-in-out infinite;
+  }
+
+  .pegs-container {
+    display: flex;
+    gap: clamp(10px, 3.2vmin, 38px);
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .peg-slot {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: clamp(2px, 0.45dvh, 5px);
+  }
+
+  .color-circle {
+    width: clamp(25px, 4.5vmin, 54px);
+    height: clamp(25px, 4.5vmin, 54px);
+    border-radius: 50%;
+    box-shadow: inset 0 -2px 4px rgba(0, 0, 0, 0.15);
+    border: 2px solid rgba(42, 20, 13, 0.18);
+    transition: transform 0.14s ease;
+  }
+
+  /* Animation en cascade des jetons */
+  .newly-added .peg-slot:nth-child(1) .color-circle { will-change: transform, opacity; animation: pegPopIn 0.34s cubic-bezier(0.34, 1.56, 0.64, 1) 0.00s both; }
+  .newly-added .peg-slot:nth-child(2) .color-circle { will-change: transform, opacity; animation: pegPopIn 0.34s cubic-bezier(0.34, 1.56, 0.64, 1) 0.06s both; }
+  .newly-added .peg-slot:nth-child(3) .color-circle { will-change: transform, opacity; animation: pegPopIn 0.34s cubic-bezier(0.34, 1.56, 0.64, 1) 0.12s both; }
+  .newly-added .peg-slot:nth-child(4) .color-circle { will-change: transform, opacity; animation: pegPopIn 0.34s cubic-bezier(0.34, 1.56, 0.64, 1) 0.18s both; }
+
+  .newly-added .peg-slot:nth-child(1) .result-dot { will-change: transform, opacity; animation: dotReveal 0.25s ease-out 0.16s both; }
+  .newly-added .peg-slot:nth-child(2) .result-dot { will-change: transform, opacity; animation: dotReveal 0.25s ease-out 0.22s both; }
+  .newly-added .peg-slot:nth-child(3) .result-dot { will-change: transform, opacity; animation: dotReveal 0.25s ease-out 0.28s both; }
+  .newly-added .peg-slot:nth-child(4) .result-dot { will-change: transform, opacity; animation: dotReveal 0.25s ease-out 0.34s both; }
+
+  .newly-added .side-group { will-change: transform, opacity; animation: dotReveal 0.3s ease-out 0.22s both; }
+
+  /* Animation immédiate lors du placement manuel d'un jeton */
+  .draft .color-circle.just-placed {
+    will-change: transform, opacity;
+    animation: pegPopIn 0.26s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  }
+
+  .color-circle.empty-slot {
+    background: rgba(216, 172, 140, 0.26);
+    border: 2px dashed #c4926e;
+    box-shadow: none;
+  }
+
+  .upcoming .color-circle.empty-slot {
+    background: rgba(216, 172, 140, 0.16);
+    border-color: rgba(196, 146, 110, 0.55);
+  }
+
+  .draft .color-circle:not(.empty-slot) {
+    cursor: pointer;
+  }
+
+  .draft .color-circle:not(.empty-slot):hover {
+    transform: scale(1.08);
+  }
+
+  .result-dot {
+    width: clamp(9px, 1.25vmin, 14px);
+    height: clamp(9px, 1.25vmin, 14px);
+    border-radius: 50%;
+    border: 2px solid #c4926e;
+    flex-shrink: 0;
+  }
+
+  .upcoming .result-dot {
+    border-color: rgba(196, 146, 110, 0.5);
+  }
+
+  .draft .result-dot {
+    cursor: pointer;
+    transform: scale(1.18);
+  }
+
+  /* Résultats : Vert (2), Jaune (1), Gris ardoise (0 en Facile) */
+  .res-2 {
+    background-color: #22c55e;
+    border-color: #15803d;
+  }
+
+  .res-1 {
+    background-color: #facc15;
+    border-color: #ca8a04;
+  }
+
+  .res-0 {
+    background-color: #cbd5e1;
+    border-color: #64748b;
+  }
+
+  .upcoming .res-0 {
+    background-color: transparent;
+    border-color: rgba(196, 146, 110, 0.5);
+  }
+
+  /* Résultat absent en mode Difficile et Mastermind : Rouge */
+  .res-bad {
+    background-color: #ef4444;
+    border-color: #b91c1c;
+  }
+
+  /* Groupes latéraux en mode Difficile et Mastermind */
+  .side-group {
+    display: inline-flex;
+    align-items: center;
+    gap: clamp(4px, 0.7vmin, 8px);
+    padding: clamp(3px, 0.5vmin, 6px) clamp(8px, 1.1vmin, 12px);
+    border-radius: 999px;
+    background: #f6e0cd;
+    border: 1.5px solid var(--border);
+    min-height: clamp(24px, 3vmin, 34px);
+    max-width: 100%;
+    user-select: none;
+  }
+
+  .upcoming .side-group {
+    background: transparent;
+    border-color: var(--border-soft);
+  }
+
+  .side-group .result-dot {
+    width: clamp(9px, 1.25vmin, 14px);
+    height: clamp(9px, 1.25vmin, 14px);
+  }
+
+  .side-count {
+    font-size: clamp(0.75rem, 1.4vmin, 0.92rem);
+    font-weight: 800;
+    color: var(--muted);
+    min-width: 12px;
+    text-align: center;
+  }
+
+  .side-group.good .side-count {
+    color: #15803d;
+  }
+
+  .side-group.bad .side-count {
+    color: #dc2626;
+  }
+
+  .right-zone {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: clamp(6px, 1vw, 10px);
+    min-width: 0;
+  }
+
+  .draft-actions {
+    display: flex;
+    gap: 5px;
+  }
+
+  .draft-actions button:not(.primary) {
+    padding: 5px 10px;
+    font-size: clamp(0.72rem, 1.3vmin, 0.84rem);
+    font-weight: 600;
+    border-radius: 8px;
+    border: 1.5px solid var(--border);
+    background: var(--surface-solid);
+    color: var(--text);
+    cursor: pointer;
+  }
+
+  .draft-actions button:not(.primary):hover {
+    background: #efd9c6;
+  }
+
+  .draft-actions button.primary {
+    padding: 5px 11px;
+    font-size: clamp(0.72rem, 1.3vmin, 0.84rem);
+  }
+
+  /* Palette de jetons */
+  footer {
+    width: 100%;
+    max-width: var(--container-max);
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 16px;
+    padding: clamp(6px, 1.1dvh, 11px) clamp(10px, 2vw, 24px);
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    flex-shrink: 0;
+  }
+
+  .palette-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    cursor: pointer;
+    user-select: none;
+    transition: transform 0.14s ease, background-color 0.14s ease;
+    padding: 2px 8px;
+    border-radius: 10px;
+  }
+
+  .palette-item:hover {
+    transform: translateY(-2px) scale(1.08);
+    background: rgba(217, 78, 40, 0.1);
+  }
+
+  .palette-item:active {
+    transform: scale(0.93);
+  }
+
+  .palette-circle {
+    width: clamp(27px, 3.7vmin, 42px);
+    height: clamp(27px, 3.7vmin, 42px);
+    border-radius: 50%;
+    border: 2px solid rgba(42, 20, 13, 0.18);
+    box-shadow: inset 0 -2px 4px rgba(0, 0, 0, 0.14);
+  }
+
+  .palette-label {
+    font-size: clamp(0.68rem, 1.2vmin, 0.8rem);
+    color: var(--text);
+    font-weight: 700;
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: clamp(10px, 2vw, 22px);
+    font-size: clamp(0.7rem, 1.25vmin, 0.82rem);
+    font-weight: 700;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border-soft);
+    padding: 3px 14px;
+    border-radius: 999px;
+    margin-top: clamp(4px, 0.6dvh, 7px);
+    flex-shrink: 0;
+  }
+
+  .legend span {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .legend i {
+    display: inline-block;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+  }
+
+  /* Écran de fin de mission + pluie de confettis jaunes */
+  #end-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(42, 20, 13, 0.62);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 50;
+    opacity: 0;
+    transition: opacity 0.22s ease;
+    cursor: pointer;
+    padding: 16px;
+  }
+
+  #end-overlay.visible {
+    display: flex;
+    opacity: 1;
+  }
+
+  #celebration-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 51;
+  }
+
+  .end-card {
+    position: relative;
+    z-index: 52;
+    background: linear-gradient(180deg, #faece0 0%, #f2d5be 100%);
+    border: 2.5px solid var(--border);
+    border-radius: 28px;
+    padding: clamp(28px, 5dvh, 52px) clamp(28px, 7vw, 76px);
+    text-align: center;
+    box-shadow: 0 20px 44px rgba(42, 20, 13, 0.35);
+    transform: scale(0.9) translateY(10px);
+    transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+    max-width: 92vw;
+  }
+
+  #end-overlay.visible .end-card {
+    transform: scale(1) translateY(0);
+  }
+
+  .end-badge {
+    display: inline-block;
+    font-size: clamp(0.7rem, 1.3vmin, 0.85rem);
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--mars-accent);
+    background: rgba(217, 78, 40, 0.14);
+    padding: 4px 12px;
+    border-radius: 999px;
+    margin-bottom: 10px;
+  }
+
+  .end-card h2 {
+    font-size: clamp(2.3rem, 6.8vmin, 4.6rem);
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    line-height: 1.08;
+  }
+
+  .end-card.win h2 {
+    color: #16a34a;
+  }
+
+  .end-card.lose h2 {
+    color: #dc2626;
+  }
+
+  .end-subtitle {
+    font-size: clamp(1rem, 2.2vmin, 1.3rem);
+    font-weight: 700;
+    color: var(--muted);
+    margin-top: 10px;
+  }
+
+  .end-subtitle:empty {
+    display: none;
+  }
+
+  .end-pegs {
+    display: flex;
+    justify-content: center;
+    gap: 14px;
+    margin-top: 22px;
+  }
+
+  .end-pegs:empty {
+    display: none;
+  }
+
+  .end-pegs .mini-peg {
+    width: clamp(38px, 5.6vmin, 50px);
+    height: clamp(38px, 5.6vmin, 50px);
+    border-radius: 50%;
+    border: 2px solid rgba(42, 20, 13, 0.18);
+    box-shadow: inset 0 -2px 4px rgba(0, 0, 0, 0.15);
+  }
+
+  .end-pegs .mini-peg:nth-child(1) { animation: pegPopIn 0.34s cubic-bezier(0.34, 1.56, 0.64, 1) 0.08s both; }
+  .end-pegs .mini-peg:nth-child(2) { animation: pegPopIn 0.34s cubic-bezier(0.34, 1.56, 0.64, 1) 0.15s both; }
+  .end-pegs .mini-peg:nth-child(3) { animation: pegPopIn 0.34s cubic-bezier(0.34, 1.56, 0.64, 1) 0.22s both; }
+  .end-pegs .mini-peg:nth-child(4) { animation: pegPopIn 0.34s cubic-bezier(0.34, 1.56, 0.64, 1) 0.29s both; }
+
+  /* Écrans 16:9 en mode VERTICAL (moniteurs 24" / 27" pivotés : 1080x1920 ou 1440x2560) */
+  @media (orientation: portrait) and (min-width: 700px) {
+    :root {
+      --container-max: min(960px, 92vw);
+    }
+
+    body {
+      padding: clamp(16px, 2dvh, 28px) 24px;
+    }
+
+    .color-circle {
+      width: clamp(46px, 5.2vw, 66px);
+      height: clamp(46px, 5.2vw, 66px);
+    }
+
+    .pegs-container {
+      gap: clamp(22px, 3.6vw, 42px);
+    }
+
+    .side-group .result-dot,
+    .result-dot {
+      width: 15px;
+      height: 15px;
+    }
+
+    .side-count {
+      font-size: 0.95rem;
+    }
+
+    .palette-circle {
+      width: 46px;
+      height: 46px;
+    }
+
+    .palette-label {
+      font-size: 0.88rem;
+    }
+  }
+
+  /* Écrans 16:9 en mode HORIZONTAL standard (1920x1080, 1366x768, etc.) */
+  @media (orientation: landscape) and (min-width: 900px) {
+    :root {
+      --container-max: min(920px, 86vw);
+    }
+  }
+
+  /* Téléphones en mode portrait */
+  @media (max-width: 600px) {
+    .mission-tag {
+      display: none;
+    }
+
+    .attempt-row {
+      padding: 3px 8px;
+      gap: 4px;
+      border-radius: 11px;
+    }
+
+    .attempt-num {
+      width: 22px;
+      font-size: 0.78rem;
+    }
+
+    .pegs-container {
+      gap: 7px;
+    }
+
+    .color-circle {
+      width: clamp(24px, 7vw, 34px);
+      height: clamp(24px, 7vw, 34px);
+    }
+
+    .side-group {
+      padding: 3px 5px;
+      gap: 3px;
+      min-height: 22px;
+    }
+
+    .side-group .result-dot {
+      width: 8px;
+      height: 8px;
+      border-width: 1.5px;
+    }
+
+    .side-count {
+      font-size: 0.7rem;
+      min-width: 9px;
+    }
+
+    .draft-actions {
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .draft-actions button:not(.primary),
+    .draft-actions button.primary {
+      padding: 3px 6px;
+      font-size: 0.66rem;
+    }
+
+    .palette-item {
+      padding: 2px 3px;
+    }
+  }
+
+  /* Écrans très courts en hauteur (mode paysage mobile) */
+  @media (max-height: 540px) {
+    body {
+      padding: 5px 12px;
+    }
+
+    .mission-tag {
+      display: none;
+    }
+
+    #board {
+      margin: 4px 0;
+      gap: 3px;
+    }
+
+    .attempt-row {
+      padding: 2px 12px;
+      border-radius: 9px;
+    }
+
+    .peg-slot {
+      flex-direction: row;
+      gap: 4px;
+    }
+
+    .color-circle {
+      width: 22px;
+      height: 22px;
+    }
+
+    footer {
+      padding: 4px 12px;
+    }
+
+    .palette-item {
+      flex-direction: row;
+      gap: 6px;
+    }
+
+    .palette-circle {
+      width: 20px;
+      height: 20px;
+    }
+
+    .legend {
+      display: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+</style>
+</head>
+<body>
+
+  <!-- Décor atmosphérique martien (statique et léger) -->
+  <div class="mars-backdrop" aria-hidden="true">
+    <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
+      <!-- Halo solaire pâle -->
+      <circle cx="1220" cy="125" r="140" fill="#fff7ed" opacity="0.24"/>
+      <circle cx="1220" cy="125" r="65" fill="#fff7ed" opacity="0.35"/>
+      <circle cx="1220" cy="125" r="18" fill="#fffaf0" opacity="0.8"/>
+
+      <!-- Petites étoiles discrètes -->
+      <g fill="#9a5b40" opacity="0.32">
+        <circle cx="140" cy="95" r="2"/>
+        <circle cx="310" cy="60" r="1.6"/>
+        <circle cx="520" cy="110" r="2.2"/>
+        <circle cx="780" cy="70" r="1.5"/>
+        <circle cx="990" cy="95" r="2"/>
+        <circle cx="210" cy="180" r="1.4"/>
+        <circle cx="670" cy="160" r="1.8"/>
+      </g>
+
+      <!-- Dunes martiennes lointaines -->
+      <path d="M0,700 C260,645 480,735 760,685 C1040,635 1240,695 1440,665 L1440,900 L0,900 Z" fill="#d8966c" opacity="0.45"/>
+
+      <!-- Dunes martiennes avant-plan & cratères -->
+      <path d="M0,765 C310,810 560,720 890,765 C1150,800 1310,750 1440,770 L1440,900 L0,900 Z" fill="#bf643a" opacity="0.52"/>
+      <ellipse cx="260" cy="835" rx="68" ry="12" fill="#9c4221" opacity="0.22"/>
+      <ellipse cx="1140" cy="845" rx="92" ry="15" fill="#9c4221" opacity="0.22"/>
+      <ellipse cx="740" cy="865" rx="45" ry="8" fill="#9c4221" opacity="0.18"/>
+    </svg>
+  </div>
+
+  <header>
+    <div class="header-left">
+      <div class="brand">
+        <!-- Icône planète Mars avec orbite -->
+        <svg class="mars-emblem" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+          <circle cx="24" cy="24" r="16" fill="#d94e28"/>
+          <circle cx="19" cy="19" r="3" fill="#9a3412" opacity="0.4"/>
+          <circle cx="29" cy="27" r="4" fill="#7c2d12" opacity="0.35"/>
+          <circle cx="26" cy="16" r="1.8" fill="#9a3412" opacity="0.35"/>
+          <ellipse cx="24" cy="24" rx="22" ry="7.5" transform="rotate(-22 24 24)" stroke="#fb923c" stroke-width="2" stroke-dasharray="4 2" opacity="0.9"/>
+        </svg>
+        <div class="title-stack">
+          <h1><span>Mars</span>termind</h1>
+          <span class="mission-tag">Mission Décodage · Robotique</span>
+        </div>
+      </div>
+      <span id="difficulty-badge" class="difficulty-badge diff-facile" title="Cliquer pour changer la difficulté" onclick="cyclerDifficulte()">Facile</span>
+    </div>
+
+    <div class="settings-wrapper" id="settings-wrapper">
+      <button class="gear-btn" id="gear-btn" title="Options et connexions" onclick="toggleSettingsMenu(event)">
+        <span class="status-dot"></span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+      </button>
+
+      <div class="settings-menu" id="settings-menu">
+        <span class="menu-section-label">Télémétrie Rover</span>
+        <button id="btn-ble" onclick="connecterBluetooth()">Connecter Robot (BLE)</button>
+        <button id="btn-usb" onclick="connecterUSB()">Connecter USB</button>
+        <div class="menu-divider"></div>
+        <span class="menu-section-label">Simulation & Plateau</span>
+        <button onclick="simulerEssai(); fermerSettingsMenu()">+ Essai test</button>
+        <button onclick="testerVictoire(); fermerSettingsMenu()">Test Victoire</button>
+        <button onclick="testerDefaite(); fermerSettingsMenu()">Test Défaite</button>
+        <div class="menu-divider"></div>
+        <button class="danger" onclick="effacerPlateau(); fermerSettingsMenu()">Effacer le plateau</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="board"></main>
+
+  <footer></footer>
+
+  <div class="legend" id="legend">
+    <span><i style="background:#22c55e; border:1.5px solid #15803d"></i> Bien placée</span>
+    <span id="legend-yellow"><i style="background:#facc15; border:1.5px solid #ca8a04"></i> Mal placée</span>
+    <span><i id="legend-absent-dot" style="background:#cbd5e1; border:1.5px solid #64748b"></i> Absente</span>
+  </div>
+
+  <div id="end-overlay" title="Cliquer pour fermer" onclick="effacerPlateau()">
+    <canvas id="celebration-canvas" aria-hidden="true"></canvas>
+    <div class="end-card" id="end-card">
+      <span class="end-badge">Marstermind</span>
+      <h2 id="end-title">Réussi!</h2>
+      <p class="end-subtitle" id="end-subtitle"></p>
+      <div class="end-pegs" id="end-pegs"></div>
+    </div>
+  </div>
+
+<script>
+  const MAX_ESSAIS = 8;
+  const DELAI_REINITIALISATION = 5000;
+  // 1 = Facile (Vert), 2 = Difficile (Rouge), 3 = Mastermind (Mauve)
+  const NIVEAUX_DIFFICULTE = ['Facile', 'Difficile', 'Mastermind'];
+
+  // Correspondance directe avec l'enum C++ : 0 = Bleu, 1 = Vert, 2 = Rouge, 3 = Jaune, 4 = Blanc, 5 = Noir
+  const COULEURS = {
+    '0': { nom: 'Bleu',  style: 'background:#3b82f6; border-color:#2563eb' },
+    '1': { nom: 'Vert',  style: 'background:#22c55e; border-color:#16a34a' },
+    '2': { nom: 'Rouge', style: 'background:#ef4444; border-color:#dc2626' },
+    '3': { nom: 'Jaune', style: 'background:#facc15; border-color:#eab308' },
+    '4': { nom: 'Blanc', style: 'background:#ffffff; border-color:#94a3b8' },
+    '5': { nom: 'Noir',  style: 'background:#1f2937; border-color:#030712' }
+  };
+
+  let essais = JSON.parse(localStorage.getItem('mastermind_essais') || '[]');
+  let difficulte = localStorage.getItem('mastermind_difficulte') || 'Facile';
+  if (!NIVEAUX_DIFFICULTE.includes(difficulte)) difficulte = 'Facile';
+  let combinaisonSecrete = JSON.parse(localStorage.getItem('mastermind_win') || '[]');
+  let brouillonCouleurs = [];
+  let brouillonResultats = [0, 0, 0, 0];
+  let bufferBLE = "";
+  let bufferUSB = "";
+  let resetTimer = null;
+  let bleConnecte = false;
+  let usbConnecte = false;
+  let derniereTrameRecue = "";
+  let dernierTimestampEssai = 0;
+
+  let dernierEssaiAnime = -1;
+  let dernierSlotManuelAnime = -1;
+  let animationFrameId = null;
+
+  function toggleSettingsMenu(event) {
+    event.stopPropagation();
+    const menu = document.getElementById('settings-menu');
+    const btn = document.getElementById('gear-btn');
+    const isOpen = menu.classList.toggle('open');
+    btn.classList.toggle('active', isOpen);
+  }
+
+  function fermerSettingsMenu() {
+    document.getElementById('settings-menu').classList.remove('open');
+    document.getElementById('gear-btn').classList.remove('active');
+  }
+
+  document.addEventListener('click', (e) => {
+    const wrapper = document.getElementById('settings-wrapper');
+    if (wrapper && !wrapper.contains(e.target)) {
+      fermerSettingsMenu();
+    }
+  });
+
+  function majIndicateurConnexion() {
+    const gearBtn = document.getElementById('gear-btn');
+    gearBtn.classList.toggle('has-connection', bleConnecte || usbConnecte);
+  }
+
+  const footer = document.querySelector('footer');
+  Object.entries(COULEURS).forEach(([code, info]) => {
+    const item = document.createElement('div');
+    item.className = 'palette-item';
+    item.title = `Cliquer pour ajouter ${info.nom} (${code})`;
+    item.onclick = () => ajouterCouleurManuelle(code);
+    item.innerHTML = `
+      <div class="palette-circle" style="${info.style}"></div>
+      <span class="palette-label">${info.nom}</span>
+    `;
+    footer.appendChild(item);
+  });
+
+  renderDifficulte();
+  renderBoard();
+  verifierFinPartie();
+
+  // Mastermind = niveau 3 (uniquement vert et rouge, sans ordre)
+  function estMastermind() {
+    return difficulte === 'Mastermind';
+  }
+
+  // Difficile (niveau 2) et Mastermind (niveau 3) masquent l'ordre des indices
+  function estSansOrdre() {
+    return difficulte === 'Difficile' || difficulte === 'Mastermind';
+  }
+
+  function definirDifficulte(valeur) {
+    const normalise = valeur.trim().toLowerCase();
+    if (normalise.startsWith('f') || normalise === '1') {
+      difficulte = 'Facile';
+    } else if (normalise.startsWith('d') || normalise === '2') {
+      difficulte = 'Difficile';
+    } else if (normalise.startsWith('m') || normalise === '3') {
+      difficulte = 'Mastermind';
+    } else {
+      return;
+    }
+    localStorage.setItem('mastermind_difficulte', difficulte);
+    renderDifficulte();
+    renderBoard();
+  }
+
+  function cyclerDifficulte() {
+    const idx = NIVEAUX_DIFFICULTE.indexOf(difficulte);
+    difficulte = NIVEAUX_DIFFICULTE[(idx + 1) % NIVEAUX_DIFFICULTE.length];
+    localStorage.setItem('mastermind_difficulte', difficulte);
+    renderDifficulte();
+    renderBoard();
+  }
+
+  function renderDifficulte() {
+    const badge = document.getElementById('difficulty-badge');
+    badge.textContent = difficulte;
+    badge.className = `difficulty-badge diff-${difficulte.toLowerCase()}`;
+
+    // Jaune présent en Facile et Difficile, masqué en Mastermind
+    const legendYellow = document.getElementById('legend-yellow');
+    legendYellow.style.display = estMastermind() ? 'none' : 'flex';
+
+    // Absent : Gris en Facile, Rouge en Difficile et Mastermind
+    const legendAbsentDot = document.getElementById('legend-absent-dot');
+    if (estSansOrdre()) {
+      legendAbsentDot.style.background = '#ef4444';
+      legendAbsentDot.style.borderColor = '#b91c1c';
+    } else {
+      legendAbsentDot.style.background = '#cbd5e1';
+      legendAbsentDot.style.borderColor = '#64748b';
+    }
+  }
+
+  function partieTerminee() {
+    if (essais.length === 0) return false;
+    const dernier = essais[essais.length - 1];
+    const gagne = dernier.resultats.every(r => r === 2);
+    return gagne || essais.length >= MAX_ESSAIS;
+  }
+
+  function ajouterCouleurManuelle(code) {
+    if (partieTerminee()) return;
+    if (brouillonCouleurs.length < 4) {
+      dernierSlotManuelAnime = brouillonCouleurs.length;
+      brouillonCouleurs.push(code);
+      renderBoard();
+    }
+  }
+
+  function retirerCouleurManuelle(index) {
+    brouillonCouleurs.splice(index, 1);
+    renderBoard();
+  }
+
+  function cyclerFeedback(index) {
+    if (estMastermind()) {
+      brouillonResultats[index] = brouillonResultats[index] === 2 ? 0 : 2;
+    } else {
+      brouillonResultats[index] = (brouillonResultats[index] + 1) % 3;
+    }
+    renderBoard();
+  }
+
+  function cyclerGroupeLateral(cote = 'good') {
+    let nbVerts = brouillonResultats.filter(r => r === 2).length;
+    let nbJaunes = estMastermind() ? 0 : brouillonResultats.filter(r => r === 1).length;
+
+    if (estMastermind()) {
+      nbVerts = (nbVerts + 1) % 5;
+      nbJaunes = 0;
+    } else if (cote === 'good') {
+      nbVerts = (nbVerts + 1) % 5;
+      if (nbVerts + nbJaunes > 4) {
+        nbJaunes = 4 - nbVerts;
+      }
+    } else {
+      const maxJaunes = 4 - nbVerts;
+      nbJaunes = maxJaunes > 0 ? (nbJaunes + 1) % (maxJaunes + 1) : 0;
+    }
+
+    brouillonResultats = Array.from({ length: 4 }, (_, i) => {
+      if (i < nbVerts) return 2;
+      if (i < nbVerts + nbJaunes) return 1;
+      return 0;
+    });
+
+    renderBoard();
+  }
+
+  function validerBrouillon() {
+    if (brouillonCouleurs.length < 4 || partieTerminee()) return;
+    const num = essais.length + 1;
+    traiterTrame(`ESSAI,${num},${brouillonCouleurs.join(',')},${brouillonResultats.join(',')}`);
+    annulerBrouillon();
+  }
+
+  function annulerBrouillon() {
+    brouillonCouleurs = [];
+    brouillonResultats = [0, 0, 0, 0];
+    renderBoard();
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      fermerSettingsMenu();
+    } else if (e.key === 'Enter' && brouillonCouleurs.length === 4) {
+      validerBrouillon();
+    } else if (e.key === 'Backspace' && brouillonCouleurs.length > 0) {
+      brouillonCouleurs.pop();
+      renderBoard();
+    }
+  });
+
+  function traiterTrame(ligne) {
+    const clean = ligne.replace(/\r/g, '').trim();
+    if (!clean) return;
+    const parts = clean.split(',');
+    const cmd = parts[0].trim().toUpperCase();
+
+    if (cmd === 'RESET') {
+      effacerPlateau();
+      return;
+    }
+
+    if (cmd === 'DIFF' && parts[1]) {
+      definirDifficulte(parts[1]);
+      return;
+    }
+
+    if (cmd === 'WIN' && parts.length >= 5) {
+      combinaisonSecrete = [
+        parts[1].trim(),
+        parts[2].trim(),
+        parts[3].trim(),
+        parts[4].trim()
+      ];
+      localStorage.setItem('mastermind_win', JSON.stringify(combinaisonSecrete));
+
+      const overlay = document.getElementById('end-overlay');
+      const card = document.getElementById('end-card');
+      if (overlay.classList.contains('visible') && card.classList.contains('lose')) {
+        document.getElementById('end-subtitle').textContent = 'La combinaison était :';
+        const pegs = document.getElementById('end-pegs');
+        pegs.innerHTML = '';
+        combinaisonSecrete.forEach(code => {
+          const dot = document.createElement('div');
+          dot.className = 'mini-peg';
+          dot.style = COULEURS[code]?.style || 'background:#64748b';
+          pegs.appendChild(dot);
+        });
+      }
+      return;
+    }
+
+    if (cmd !== 'ESSAI' || parts.length < 10) return;
+    if (partieTerminee()) return;
+
+    const maintenant = Date.now();
+    if (essais.some(e => String(e.num) === String(parts[1]).trim()) ||
+        (clean === derniereTrameRecue && maintenant - dernierTimestampEssai < 800)) {
+      return;
+    }
+    derniereTrameRecue = clean;
+    dernierTimestampEssai = maintenant;
+
+    if (parts[10]) {
+      definirDifficulte(parts[10]);
+    }
+
+    const nouvelEssai = {
+      num: parts[1].trim(),
+      couleurs: [parts[2].trim(), parts[3].trim(), parts[4].trim(), parts[5].trim()],
+      resultats: [parseInt(parts[6]), parseInt(parts[7]), parseInt(parts[8]), parseInt(parts[9])]
+    };
+
+    dernierEssaiAnime = essais.length;
+    essais.push(nouvelEssai);
+    localStorage.setItem('mastermind_essais', JSON.stringify(essais));
+    renderBoard();
+    verifierFinPartie();
+  }
+
+  function verifierFinPartie() {
+    if (essais.length === 0) return;
+    const dernier = essais[essais.length - 1];
+    const aGagne = dernier.resultats.every(r => r === 2);
+
+    if (aGagne) {
+      afficherFin('win', essaiVersCouleurs(dernier), essais.length);
+    } else if (essais.length >= MAX_ESSAIS) {
+      afficherFin('lose', combinaisonSecrete, MAX_ESSAIS);
+    }
+  }
+
+  function essaiVersCouleurs(essai) {
+    return essai.couleurs.map(c => c.trim());
+  }
+
+  /* Pluie de particules jaunes depuis le haut de l'écran (ultra-léger) */
+  function lancerEtincellesVictoire() {
+    const canvas = document.getElementById('celebration-canvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width = window.innerWidth;
+    const h = canvas.height = window.innerHeight;
+
+    const jaunes = ['#facc15', '#fde047', '#eab308', '#fef08a'];
+    const particules = Array.from({ length: 45 }, () => ({
+      x: Math.random() * w,
+      y: -10 - Math.random() * (h * 0.35),
+      vx: (Math.random() - 0.5) * 1.6,
+      vy: 3.5 + Math.random() * 4.5,
+      taille: 5 + Math.random() * 6,
+      couleur: jaunes[Math.floor(Math.random() * jaunes.length)],
+      alpha: 1
+    }));
+
+    function animer() {
+      ctx.clearRect(0, 0, w, h);
+      let actives = 0;
+
+      for (let i = 0; i < particules.length; i++) {
+        const p = particules[i];
+        if (p.alpha <= 0 || p.y > h + 20) continue;
+        actives++;
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.08;
+        if (p.y > h * 0.65) {
+          p.alpha -= 0.025;
+        }
+
+        ctx.globalAlpha = Math.max(0, p.alpha);
+        ctx.fillStyle = p.couleur;
+        ctx.fillRect(p.x, p.y, p.taille, p.taille);
+      }
+
+      ctx.globalAlpha = 1;
+      if (actives > 0) {
+        animationFrameId = requestAnimationFrame(animer);
+      } else {
+        ctx.clearRect(0, 0, w, h);
+      }
+    }
+
+    cancelAnimationFrame(animationFrameId);
+    animationFrameId = requestAnimationFrame(animer);
+  }
+
+  function arreterEtincelles() {
+    cancelAnimationFrame(animationFrameId);
+    const canvas = document.getElementById('celebration-canvas');
+    if (canvas) {
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+  }
+
+  function afficherFin(type, couleursAffichees, nbEssais) {
+    const overlay = document.getElementById('end-overlay');
+    const card = document.getElementById('end-card');
+    const title = document.getElementById('end-title');
+    const subtitle = document.getElementById('end-subtitle');
+    const pegs = document.getElementById('end-pegs');
+
+    card.className = `end-card ${type}`;
+    pegs.innerHTML = '';
+
+    if (type === 'win') {
+      title.textContent = 'Réussi!';
+      subtitle.textContent = nbEssais === 1 ? 'En 1 essai' : `En ${nbEssais} essais`;
+      lancerEtincellesVictoire();
+    } else {
+      title.textContent = 'Réessayez!';
+      subtitle.textContent = (couleursAffichees && couleursAffichees.length === 4)
+        ? 'La combinaison était :'
+        : '';
+    }
+
+    if (couleursAffichees && couleursAffichees.length === 4) {
+      couleursAffichees.forEach(code => {
+        const dot = document.createElement('div');
+        dot.className = 'mini-peg';
+        dot.style = COULEURS[code]?.style || 'background:#64748b';
+        pegs.appendChild(dot);
+      });
+    }
+
+    overlay.style.display = 'flex';
+    requestAnimationFrame(() => overlay.classList.add('visible'));
+
+    clearTimeout(resetTimer);
+    resetTimer = setTimeout(() => {
+      effacerPlateau();
+    }, DELAI_REINITIALISATION);
+  }
+
+  function fermerModal() {
+    arreterEtincelles();
+    const overlay = document.getElementById('end-overlay');
+    overlay.classList.remove('visible');
+    setTimeout(() => {
+      if (!overlay.classList.contains('visible')) {
+        overlay.style.display = 'none';
+      }
+    }, 250);
+  }
+
+  function construireGroupesSansOrdre(resultatsBruts, interactif = false) {
+    const nbVerts = resultatsBruts.filter(r => r === 2).length;
+    const nbJaunes = estMastermind() ? 0 : resultatsBruts.filter(r => r === 1).length;
+    const nbPresents = nbVerts + nbJaunes;
+    const nbRouges = 4 - nbPresents;
+
+    const clickGauche = interactif
+      ? `style="cursor:pointer" title="Cliquer pour ajuster les verts (bien placées)" onclick="cyclerGroupeLateral('good')"`
+      : `title="${nbVerts} bien placée(s)${nbJaunes > 0 ? ', ' + nbJaunes + ' mal placée(s)' : ''}"`;
+
+    const clickDroite = interactif
+      ? `style="cursor:pointer" title="${estMastermind() ? 'Cliquer pour ajuster les verts' : 'Cliquer pour ajuster les jaunes (mal placées)'}" onclick="cyclerGroupeLateral('bad')"`
+      : `title="${nbRouges} absente(s)"`;
+
+    const dotsVerts = Array.from({ length: nbVerts }, () => `<div class="result-dot res-2"></div>`).join('');
+    const dotsJaunes = Array.from({ length: nbJaunes }, () => `<div class="result-dot res-1"></div>`).join('');
+    const dotsRouges = Array.from({ length: nbRouges }, () => `<div class="result-dot res-bad"></div>`).join('');
+
+    const gauche = `
+      <div class="side-group good" ${clickGauche}>
+        <span class="side-count">${nbPresents}</span>
+        ${dotsVerts}${dotsJaunes}
+      </div>
+    `;
+
+    const droite = `
+      <div class="side-group bad" ${clickDroite}>
+        ${dotsRouges}
+        <span class="side-count">${nbRouges}</span>
+      </div>
+    `;
+
+    return { gauche, droite };
+  }
+
+  function renderBoard() {
+    const board = document.getElementById('board');
+    board.innerHTML = '';
+    const masquerOrdre = estSansOrdre();
+    const fini = partieTerminee();
+
+    for (let index = 0; index < MAX_ESSAIS; index++) {
+      const row = document.createElement('div');
+      const essai = essais[index];
+      const estBrouillon = (index === essais.length && brouillonCouleurs.length > 0 && !fini);
+
+      if (essai) {
+        const nbVerts = essai.resultats.filter(r => r === 2).length;
+        const estGagnant = nbVerts === 4;
+        const estNouveau = index === dernierEssaiAnime;
+        row.className = `attempt-row ${estGagnant ? 'winning-row' : ''} ${estNouveau ? 'newly-added' : ''}`;
+
+        let slotsHTML = '';
+        for (let i = 0; i < 4; i++) {
+          const codeCouleur = essai.couleurs[i]?.trim() || '0';
+          const cStyle = COULEURS[codeCouleur]?.style || 'background:#64748b';
+          const res = essai.resultats[i] ?? 0;
+
+          slotsHTML += `
+            <div class="peg-slot">
+              <div class="color-circle" style="${cStyle}"></div>
+              ${masquerOrdre ? '' : `<div class="result-dot res-${res}"></div>`}
+            </div>
+          `;
+        }
+
+        const groupes = masquerOrdre ? construireGroupesSansOrdre(essai.resultats, false) : { gauche: '', droite: '' };
+
+        row.innerHTML = `
+          <div class="left-zone">
+            <div class="attempt-num">#${index + 1}</div>
+            ${groupes.gauche}
+          </div>
+          <div class="pegs-container">${slotsHTML}</div>
+          <div class="right-zone">${groupes.droite}</div>
+        `;
+      } else if (estBrouillon) {
+        row.className = 'attempt-row draft';
+
+        let slotsHTML = '';
+        for (let i = 0; i < 4; i++) {
+          const code = brouillonCouleurs[i];
+          const res = brouillonResultats[i];
+          if (code) {
+            const animClass = i === dernierSlotManuelAnime ? 'just-placed' : '';
+            slotsHTML += `
+              <div class="peg-slot">
+                <div class="color-circle ${animClass}" style="${COULEURS[code].style}" title="Cliquer pour retirer" onclick="retirerCouleurManuelle(${i})"></div>
+                ${masquerOrdre ? '' : `<div class="result-dot res-${res}" title="Cliquer pour changer le résultat" onclick="cyclerFeedback(${i})"></div>`}
+              </div>
+            `;
+          } else {
+            slotsHTML += `
+              <div class="peg-slot">
+                <div class="color-circle empty-slot"></div>
+                ${masquerOrdre ? '' : `<div class="result-dot res-0" style="opacity:0.4"></div>`}
+              </div>
+            `;
+          }
+        }
+
+        const groupesDraft = masquerOrdre ? construireGroupesSansOrdre(brouillonResultats, true) : { gauche: '', droite: '' };
+
+        row.innerHTML = `
+          <div class="left-zone">
+            <div class="attempt-num">#${index + 1}</div>
+            ${groupesDraft.gauche}
+          </div>
+          <div class="pegs-container">${slotsHTML}</div>
+          <div class="right-zone">
+            ${groupesDraft.droite}
+            <div class="draft-actions">
+              <button class="primary" onclick="validerBrouillon()" ${brouillonCouleurs.length < 4 ? 'disabled style="opacity:0.4;cursor:not-allowed"' : ''}>Valider</button>
+              <button onclick="annulerBrouillon()">Annuler</button>
+            </div>
+          </div>
+        `;
+      } else {
+        const estProchainEssai = (index === essais.length && !fini);
+        row.className = `attempt-row upcoming ${estProchainEssai ? 'next-up' : ''}`;
+        let slotsHTML = '';
+        for (let i = 0; i < 4; i++) {
+          slotsHTML += `
+            <div class="peg-slot">
+              <div class="color-circle empty-slot"></div>
+              ${masquerOrdre ? '' : `<div class="result-dot res-0"></div>`}
+            </div>
+          `;
+        }
+
+        row.innerHTML = `
+          <div class="left-zone">
+            <div class="attempt-num">#${index + 1}</div>
+          </div>
+          <div class="pegs-container">${slotsHTML}</div>
+          <div class="right-zone"></div>
+        `;
+      }
+
+      board.appendChild(row);
+    }
+
+    dernierEssaiAnime = -1;
+    dernierSlotManuelAnime = -1;
+  }
+
+  async function connecterBluetooth() {
+    const btn = document.getElementById('btn-ble');
+    try {
+      const SERVICE_UUID = 0xFFE0;
+      const CHAR_UUID    = 0xFFE1;
+
+      const device = await navigator.bluetooth.requestDevice({
+        filters: [{ namePrefix: 'ELET_BLE' }],
+        optionalServices: [SERVICE_UUID]
+      });
+
+      const server = await device.gatt.connect();
+      const service = await server.getPrimaryService(SERVICE_UUID);
+      const characteristic = await service.getCharacteristic(CHAR_UUID);
+
+      await characteristic.startNotifications();
+      characteristic.oncharacteristicvaluechanged = (event) => {
+        const chunk = new TextDecoder().decode(event.target.value);
+        bufferBLE += chunk;
+        if (bufferBLE.includes('\n')) {
+          const lignes = bufferBLE.split('\n');
+          bufferBLE = lignes.pop();
+          lignes.forEach(traiterTrame);
+        }
+      };
+
+      bleConnecte = true;
+      majIndicateurConnexion();
+      btn.textContent = `Connecté (${device.name})`;
+      btn.classList.add('connected');
+      fermerSettingsMenu();
+
+      device.addEventListener('gattserverdisconnected', () => {
+        bleConnecte = false;
+        majIndicateurConnexion();
+        btn.textContent = 'Déconnecté — Reconnecter';
+        btn.classList.remove('connected');
+      });
+
+    } catch (err) {
+      console.error(err);
+      alert("Connexion annulée ou module non détecté. Vérifie que le Bluetooth du PC est activé.");
+    }
+  }
+
+  async function connecterUSB() {
+    const btn = document.getElementById('btn-usb');
+    try {
+      const port = await navigator.serial.requestPort();
+      await port.open({ baudRate: 9600 });
+
+      usbConnecte = true;
+      majIndicateurConnexion();
+      btn.textContent = 'Connecté (USB)';
+      btn.classList.add('connected');
+      fermerSettingsMenu();
+
+      const decoder = new TextDecoderStream();
+      port.readable.pipeTo(decoder.writable);
+      const reader = decoder.readable.getReader();
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        if (value) {
+          bufferUSB += value;
+          if (bufferUSB.includes('\n')) {
+            const lignes = bufferUSB.split('\n');
+            bufferUSB = lignes.pop();
+            lignes.forEach(traiterTrame);
+          }
+        }
+      }
+    } catch (err) {
+      console.error(err);
+      alert("Connexion USB annulée ou port déjà utilisé (ferme le Moniteur Série Arduino).");
+    }
+  }
+
+  function simulerEssai() {
+    if (partieTerminee()) return;
+    const codes = Object.keys(COULEURS);
+    const c = Array.from({length: 4}, () => codes[Math.floor(Math.random() * codes.length)]);
+    let r = Array.from({length: 4}, () => estMastermind() ? (Math.random() < 0.5 ? 2 : 0) : Math.floor(Math.random() * 3));
+    if (r.every(val => val === 2)) r[0] = estMastermind() ? 0 : 1;
+    traiterTrame(`ESSAI,${essais.length + 1},${c.join(',')},${r.join(',')}`);
+  }
+
+  function testerVictoire() {
+    if (partieTerminee()) effacerPlateau();
+    const codes = Object.keys(COULEURS);
+    const c = Array.from({length: 4}, () => codes[Math.floor(Math.random() * codes.length)]);
+    traiterTrame(`ESSAI,${essais.length + 1},${c.join(',')},2,2,2,2`);
+  }
+
+  function testerDefaite() {
+    effacerPlateau();
+    const codes = Object.keys(COULEURS);
+    const secret = Array.from({length: 4}, () => codes[Math.floor(Math.random() * codes.length)]);
+    traiterTrame(`WIN,${secret.join(',')}`);
+    for (let i = 1; i <= MAX_ESSAIS; i++) {
+      const c = Array.from({length: 4}, () => codes[Math.floor(Math.random() * codes.length)]);
+      const r = estMastermind() ? [2, 0, 2, 0] : [2, 2, 1, 1];
+      traiterTrame(`ESSAI,${i},${c.join(',')},${r.join(',')}`);
+    }
+  }
+
+  function effacerPlateau() {
+    clearTimeout(resetTimer);
+    essais = [];
+    combinaisonSecrete = [];
+    derniereTrameRecue = "";
+    dernierEssaiAnime = -1;
+    dernierSlotManuelAnime = -1;
+    localStorage.removeItem('mastermind_essais');
+    localStorage.removeItem('mastermind_win');
+    fermerModal();
+    annulerBrouillon();
+  }
+</script>
+</body>
+</html>

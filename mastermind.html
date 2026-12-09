@@ -395,6 +395,7 @@
     border: 1px solid #e2e8f0;
     min-height: clamp(24px, 3vmin, 34px);
     max-width: 100%;
+    user-select: none;
   }
 
   .upcoming .side-group {
@@ -941,19 +942,34 @@
     renderBoard();
   }
 
-  function cyclerGroupeLateral() {
+  // En mode Difficile :
+  // - Cliquer à gauche ('good') incrémente les verts (0..4)
+  // - Cliquer à droite ('bad') incrémente les jaunes (0..(4 - nbVerts))
+  // En mode Mastermind :
+  // - Cliquer à gauche ou à droite incrémente les verts (0..4)
+  function cyclerGroupeLateral(cote = 'good') {
+    let nbVerts = brouillonResultats.filter(r => r === 2).length;
+    let nbJaunes = estMastermind() ? 0 : brouillonResultats.filter(r => r === 1).length;
+
     if (estMastermind()) {
-      const nbBonnes = brouillonResultats.filter(r => r === 2).length;
-      const prochain = (nbBonnes + 1) % 5;
-      brouillonResultats = Array.from({ length: 4 }, (_, i) => (i < prochain ? 2 : 0));
-    } else {
-      const idx = brouillonResultats.findIndex(r => r !== 2);
-      if (idx === -1) {
-        brouillonResultats = [0, 0, 0, 0];
-      } else {
-        brouillonResultats[idx] = (brouillonResultats[idx] + 1) % 3;
+      nbVerts = (nbVerts + 1) % 5;
+      nbJaunes = 0;
+    } else if (cote === 'good') {
+      nbVerts = (nbVerts + 1) % 5;
+      if (nbVerts + nbJaunes > 4) {
+        nbJaunes = 4 - nbVerts;
       }
+    } else {
+      const maxJaunes = 4 - nbVerts;
+      nbJaunes = maxJaunes > 0 ? (nbJaunes + 1) % (maxJaunes + 1) : 0;
     }
+
+    brouillonResultats = Array.from({ length: 4 }, (_, i) => {
+      if (i < nbVerts) return 2;
+      if (i < nbVerts + nbJaunes) return 1;
+      return 0;
+    });
+
     renderBoard();
   }
 
@@ -1119,23 +1135,27 @@
     const nbPresents = nbVerts + nbJaunes;
     const nbRouges = 4 - nbPresents;
 
-    const clickAttr = interactif
-      ? `style="cursor:pointer" title="Cliquer pour ajuster les indices" onclick="cyclerGroupeLateral()"`
-      : '';
+    const clickGauche = interactif
+      ? `style="cursor:pointer" title="Cliquer pour ajuster les verts (bien placées)" onclick="cyclerGroupeLateral('good')"`
+      : `title="${nbVerts} bien placée(s)${nbJaunes > 0 ? ', ' + nbJaunes + ' mal placée(s)' : ''}"`;
+
+    const clickDroite = interactif
+      ? `style="cursor:pointer" title="${estMastermind() ? 'Cliquer pour ajuster les verts' : 'Cliquer pour ajuster les jaunes (mal placées)'}" onclick="cyclerGroupeLateral('bad')"`
+      : `title="${nbRouges} absente(s)"`;
 
     const dotsVerts = Array.from({ length: nbVerts }, () => `<div class="result-dot res-2"></div>`).join('');
     const dotsJaunes = Array.from({ length: nbJaunes }, () => `<div class="result-dot res-1"></div>`).join('');
     const dotsRouges = Array.from({ length: nbRouges }, () => `<div class="result-dot res-bad"></div>`).join('');
 
     const gauche = `
-      <div class="side-group good" ${clickAttr} title="${nbVerts} bien placée(s)${nbJaunes > 0 ? ', ' + nbJaunes + ' mal placée(s)' : ''}">
+      <div class="side-group good" ${clickGauche}>
         <span class="side-count">${nbPresents}</span>
         ${dotsVerts}${dotsJaunes}
       </div>
     `;
 
     const droite = `
-      <div class="side-group bad" ${clickAttr} title="${nbRouges} absente(s)">
+      <div class="side-group bad" ${clickDroite}>
         ${dotsRouges}
         <span class="side-count">${nbRouges}</span>
       </div>
