@@ -270,7 +270,7 @@
     position: absolute;
     top: calc(100% + 8px);
     right: 0;
-    width: 240px;
+    width: 245px;
     background: var(--surface-solid);
     border: 1.5px solid var(--border);
     border-radius: 16px;
@@ -1022,6 +1022,7 @@
       <div class="settings-menu" id="settings-menu">
         <span class="menu-section-label">Télémétrie Rover</span>
         <button id="btn-ble" onclick="connecterBluetooth()">Connecter Robot (BLE)</button>
+        <button id="btn-wifi" onclick="connecterWiFi()">Connecter Wi-Fi (AP)</button>
         <button id="btn-usb" onclick="connecterUSB()">Connecter USB</button>
         <div class="menu-divider"></div>
         <span class="menu-section-label">Simulation & Plateau</span>
@@ -1080,7 +1081,9 @@
   let bufferUSB = "";
   let resetTimer = null;
   let bleConnecte = false;
+  let wifiConnecte = false;
   let usbConnecte = false;
+  let ws = null;
   let derniereTrameRecue = "";
   let dernierTimestampEssai = 0;
 
@@ -1110,7 +1113,7 @@
 
   function majIndicateurConnexion() {
     const gearBtn = document.getElementById('gear-btn');
-    gearBtn.classList.toggle('has-connection', bleConnecte || usbConnecte);
+    gearBtn.classList.toggle('has-connection', bleConnecte || wifiConnecte || usbConnecte);
   }
 
   const footer = document.querySelector('footer');
@@ -1349,7 +1352,7 @@
     return essai.couleurs.map(c => c.trim());
   }
 
-  /* Pluie de particules jaunes depuis le haut de l'écran (ultra-léger) */
+  /* Pluie de particules jaunes depuis le haut de l'écran */
   function lancerEtincellesVictoire() {
     const canvas = document.getElementById('celebration-canvas');
     if (!canvas) return;
@@ -1647,6 +1650,47 @@
     } catch (err) {
       console.error(err);
       alert("Connexion annulée ou module non détecté. Vérifie que le Bluetooth du PC est activé.");
+    }
+  }
+
+  function connecterWiFi() {
+    const btn = document.getElementById('btn-wifi');
+    if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
+      ws.close();
+      return;
+    }
+
+    const ip = prompt("Adresse IP du robot (réseau Wi-Fi Marstermind_Robot) :", "192.168.4.1");
+    if (!ip) return;
+
+    try {
+      ws = new WebSocket(`ws://${ip.trim()}:81/`);
+
+      ws.onopen = () => {
+        wifiConnecte = true;
+        majIndicateurConnexion();
+        btn.textContent = 'Connecté (Wi-Fi)';
+        btn.classList.add('connected');
+        fermerSettingsMenu();
+      };
+
+      ws.onmessage = (event) => {
+        const lignes = String(event.data).split('\n');
+        lignes.forEach(traiterTrame);
+      };
+
+      ws.onclose = () => {
+        wifiConnecte = false;
+        majIndicateurConnexion();
+        btn.textContent = 'Connecter Wi-Fi (AP)';
+        btn.classList.remove('connected');
+      };
+
+      ws.onerror = () => {
+        alert("Impossible de joindre le robot. Vérifie que ton PC est connecté au réseau Wi-Fi « Marstermind_Robot » (mot de passe : 12345678).");
+      };
+    } catch (err) {
+      console.error(err);
     }
   }
 
