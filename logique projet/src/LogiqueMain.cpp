@@ -89,7 +89,7 @@ const float SEUIL_R_SUR_C = 0.32;       // rouge faible sous ce ratio
 const float SEUIL_B_MOINS_G = 0.05;     // bleu : b/c - g/c
 const float SEUIL_G_MOINS_B = 0.05;     // vert / jaune : g/c - b/c
 const float SEUIL_B_SUR_C_ROSE = 0.30;  // rose / magenta : b/c au-dessus
-const float SEUIL_G_SUR_R_JAUNE = 0.78;  // jaune : g/r au-dessus
+const float SEUIL_G_SUR_R_JAUNE = 0.75;  // jaune : g/r au-dessus
 
 // Rouge : r/c - g/c au-dessus de ce seuil.
 const float SEUIL_R_MOINS_G = 0.05;
@@ -605,7 +605,9 @@ if(position == 1)
    etat_bouton = 500;
    while(test == 1)
    {
-    if(ROBUS_IsBumper(3)){
+    if(ROBUS_IsBumper(2)){
+      Serial2.println("RESET");
+      Serial1.println("OFF");
       softwareReset();
     }
     etat_bouton = analogRead(A9);
@@ -758,7 +760,9 @@ while (essais < 8)
   etat_bouton = 500;
    while(test == 1)
    {
-    if(ROBUS_IsBumper(3)){
+    if(ROBUS_IsBumper(2)){
+      Serial2.println("RESET");
+      Serial1.println("OFF");
       softwareReset();
     }
     etat_bouton = analogRead(A9);
@@ -906,7 +910,9 @@ if(position == 3)
     etat_bouton = 500;
    while(test == 1)
    {
-    if(ROBUS_IsBumper(3)){
+    if(ROBUS_IsBumper(2)){
+      Serial2.println("RESET");
+      Serial1.println("OFF");
       softwareReset();
     }
     etat_bouton = analogRead(A9);
