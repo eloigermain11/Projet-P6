@@ -2,9 +2,9 @@
 
 const int PIN_DEL_ROUGES[]  = {33, 31, 29, 27};
 const int PIN_DEL_VERTES[]  = {32, 30, 28, 26};
-const unsigned long DUREE_DEL_MS = 25000;
-unsigned long debutTimerDEL = 0;
-bool timerDELActif = false;
+//const unsigned long DUREE_DEL_MS = 25000;
+//unsigned long debutTimerDEL = 0;
+//bool timerDELActif = false;
 int intensite = 100;
 String cmd = "";
 
@@ -17,18 +17,18 @@ void callbackEteindreDEL() {
   for (int i = 0; i < 4; i++) {
     couleurRG(i, 0, 0);
   }
-  timerDELActif = false;
+  //timerDELActif = false;
   Serial.println("DELs eteintes");
 }
 
 void allumerDEL(int del, int rouge, int vert) {
-  debutTimerDEL = millis();
-  timerDELActif = true;
+  //debutTimerDEL = millis();
+  //timerDELActif = true;
   couleurRG(del, rouge, vert);
 }
 
 void flashVert() {
-  timerDELActif = false;
+  //timerDELActif = false;
   for (int k = 0; k < 3; k++) {
     for (int i = 0; i < 4; i++) couleurRG(i, 0, 255 - intensite);
     delay(400);
@@ -38,7 +38,7 @@ void flashVert() {
 }
 
 void flashRouge() {
-  timerDELActif = false;
+  //timerDELActif = false;
   for (int k = 0; k < 3; k++) {
     for (int i = 0; i < 4; i++) couleurRG(i, 255 - intensite, 0);
     delay(400);
@@ -62,10 +62,10 @@ void setup()
 
 void loop()
 {
-  if (timerDELActif && (millis() - debutTimerDEL >= DUREE_DEL_MS))
-  {
-    callbackEteindreDEL();
-  }
+  //if (timerDELActif && (millis() - debutTimerDEL >= DUREE_DEL_MS))
+  //{
+  //  callbackEteindreDEL();
+  //}
 
   while (Serial1.available())
   {
