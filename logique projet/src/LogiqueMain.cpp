@@ -605,8 +605,9 @@ if(position == 1)
    etat_bouton = 500;
    while(test == 1)
    {
-    if(ROBUS_IsBumper(3)){
+    if(ROBUS_IsBumper(2)){
       Serial2.println("RESET");
+      Serial1.println("OFF");
       softwareReset();
     }
     etat_bouton = analogRead(A9);
@@ -759,8 +760,9 @@ while (essais < 8)
   etat_bouton = 500;
    while(test == 1)
    {
-    if(ROBUS_IsBumper(3)){
+    if(ROBUS_IsBumper(2)){
       Serial2.println("RESET");
+      Serial1.println("OFF");
       softwareReset();
     }
     etat_bouton = analogRead(A9);
@@ -908,8 +910,9 @@ if(position == 3)
     etat_bouton = 500;
    while(test == 1)
    {
-    if(ROBUS_IsBumper(3)){
+    if(ROBUS_IsBumper(2)){
       Serial2.println("RESET");
+      Serial1.println("OFF");
       softwareReset();
     }
     etat_bouton = analogRead(A9);
